@@ -19,8 +19,8 @@
 
 #include "client_connection.hpp"
 #include "message_types.hpp"
-//#include "stream_store.hpp"
 #include "database_store.hpp"
+#include "client_manager.hpp"
 
 #define PORTNO 6379
 
@@ -65,7 +65,7 @@ private:
         //delete move
         SharedStore& operator=(SharedStore&&) = delete;
         SharedStore(SharedStore&&) = delete;
-
+        /*
         // For KV store
         bool getValue(const std::string& key, std::string& value);
         void setValue(const std::string&key,const std::string& value, int expiry = -1, ExpiryTimeUnit unit = ExpiryTimeUnit::MILLISECONDS);
@@ -81,7 +81,7 @@ private:
 
         // for streams
         bool addStreamEntry(const std::string& stream_name,const std::string& entry_id,std::vector<std::string>& kv_pairs);
-
+        */
         void registerWaitingClient(const std::string& listname,BlockedClientRef client);
         //BlockedClientRef getNextBlockedRef(const std::string& listname);
 
@@ -97,6 +97,7 @@ private:
     std::vector<std::shared_ptr<ClientConnection>> clients;
     SharedStore global_store;
     Database db_;
+    ClientManager manager_;
 
     CommandResult handleSetKey(const std::vector<std::string>& cmd);
     CommandResult handleGetKey(const std::string& keyname);

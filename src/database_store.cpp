@@ -1,8 +1,5 @@
-#include <iterator>
-
 #include "database_store.hpp"
 #include "key_types.hpp"
-//#include "stream_store.hpp"
 
 bool Database::expireKey(const std::string& key)
 {
