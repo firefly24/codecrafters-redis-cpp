@@ -56,7 +56,7 @@ EntryId StreamStore::parseEntryId(const std::string& entryid_raw, const EntryId&
         if(entryid_raw == "*")
         {
             uint64_t timestamp_ms = get_current_timestamp_ms();
-            if(timestamp_ms == get_current_timestamp_ms())
+            if(timestamp_ms == entryid_prev.milliseconds )
             {
                 entry_id.sequence = entryid_prev.sequence + 1;
             }
@@ -70,7 +70,7 @@ EntryId StreamStore::parseEntryId(const std::string& entryid_raw, const EntryId&
     if(seqno == "*")
     {
         // TODO: auto generate seqno
-        if(entryid_prev.milliseconds == entry_id.milliseconds && (entryid_prev.milliseconds != 0))
+        if( (entryid_prev.milliseconds == entry_id.milliseconds))
         {
             entry_id.sequence = entryid_prev.sequence + 1;
         }
