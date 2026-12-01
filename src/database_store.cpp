@@ -190,11 +190,11 @@ std::vector<std::string> Database::getListRange(const std::string& listname,int 
 
     stop = std::min(stop, list_size - 1) ;
 
-    if( (start >= list_size) || (start > stop) )
+    if( (start >= list_size))// || (start > stop) )
         return {};
 
-    //if( start > stop )
-    //    return {};
+    if( start > stop )
+        return {};
 
     return std::vector(list.begin()+start, list.begin()+ stop+1);
 }
