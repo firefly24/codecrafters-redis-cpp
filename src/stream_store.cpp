@@ -70,7 +70,7 @@ EntryId StreamStore::parseEntryId(const std::string& entryid_raw, const EntryId&
     if(seqno == "*")
     {
         // TODO: auto generate seqno
-        if(entryid_prev.milliseconds == entry_id.milliseconds)
+        if(entryid_prev.milliseconds == entry_id.milliseconds && (entryid_prev.milliseconds != 0))
         {
             entry_id.sequence = entryid_prev.sequence + 1;
         }
