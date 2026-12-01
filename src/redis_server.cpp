@@ -474,7 +474,7 @@ void RedisServer::requestWaiterRegistration(const std::string& listname,BlockedC
 
 std::shared_ptr<ClientConnection> RedisServer::getNextWaitingClient(const std::string& listname)
 {
-    return global_store.getNextBlockedRef(listname);
+    //return global_store.getNextBlockedRef(listname);
     return manager_.getNextBlockedRef(listname);
 }
 
@@ -496,6 +496,7 @@ RedisServer::~RedisServer()
         close(server_fd);
 }
 
+/*
 void RedisServer::SharedStore::registerWaitingClient(const std::string& listname, BlockedClientRef client)
 {
     if(listname.empty())
@@ -521,3 +522,4 @@ std::shared_ptr<ClientConnection> RedisServer::SharedStore::getNextBlockedRef(co
     }
     return nullptr;
 }
+    */

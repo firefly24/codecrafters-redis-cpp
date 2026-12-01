@@ -95,7 +95,7 @@ private:
     struct sockaddr_in client_addr{};
     //std::vector<std::unique_ptr<ClientConnection>> clients;
     std::vector<std::shared_ptr<ClientConnection>> clients;
-    SharedStore global_store;
+    //SharedStore global_store;
     Database db_;
     ClientManager manager_;
 
