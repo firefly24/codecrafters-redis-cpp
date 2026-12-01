@@ -99,7 +99,7 @@ int Database::pushFront(const std::string& listname,const std::vector<std::strin
     setKeyType(listname, KeyType::LIST);
 
     // permit empty element string for now, unless specified later
-    list.insert(list.begin(), elements.begin(),elements.end());
+    list.insert(list.begin(), elements.rbegin(),elements.rend());
     
     //int idx = 0;
     //while(idx < elements.size())
