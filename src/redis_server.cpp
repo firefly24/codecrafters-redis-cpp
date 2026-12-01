@@ -468,13 +468,11 @@ CommandResult RedisServer::handleStreamAdd(const std::vector<std::string>& cmd)
 
 void RedisServer::requestWaiterRegistration(const std::string& listname,BlockedClientRef client)
 {
-    //global_store.registerWaitingClient(listname, client);
     manager_.registerWaitingClient(listname,client);
 }
 
 std::shared_ptr<ClientConnection> RedisServer::getNextWaitingClient(const std::string& listname)
 {
-    //return global_store.getNextBlockedRef(listname);
     return manager_.getNextBlockedRef(listname);
 }
 
@@ -495,31 +493,3 @@ RedisServer::~RedisServer()
     if(server_fd >= 0)
         close(server_fd);
 }
-
-/*
-void RedisServer::SharedStore::registerWaitingClient(const std::string& listname, BlockedClientRef client)
-{
-    if(listname.empty())
-        return;
-
-    waiting_clients[listname].push(std::move(client));
-}
-
-std::shared_ptr<ClientConnection> RedisServer::SharedStore::getNextBlockedRef(const std::string& listname)
-{
-    auto it = waiting_clients.find(listname);
-    if(it != waiting_clients.end())
-    {
-        std::queue<BlockedClientRef>& waiters = it->second;
-        while(!waiters.empty())
-        {
-            auto client = waiters.front().lock();
-            waiters.pop();
-
-            if(client && client->isBlocked())
-                return client;
-        }
-    }
-    return nullptr;
-}
-    */

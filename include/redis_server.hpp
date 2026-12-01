@@ -40,54 +40,6 @@ class RedisServer
 {
 private:
 
-    class SharedStore
-    {
-    private:
-
-        struct KeyRecord
-        {
-            std::string value;
-            std::optional<std::chrono::steady_clock::time_point> expiry;
-        };
-        std::unordered_map<std::string, KeyType> key_item_types;
-        std::unordered_map<std::string,KeyRecord> kv_store;
-        std::unordered_map<std::string,std::vector<std::string>> list_store;
-        StreamStore streams;
-        
-        std::unordered_map<std::string,std::queue<BlockedClientRef>> waiting_clients;
-       
-    public:
-        SharedStore() = default;
-        // delete copy
-        SharedStore& operator=(const SharedStore&) = delete;
-        SharedStore(const SharedStore&) = delete;
-
-        //delete move
-        SharedStore& operator=(SharedStore&&) = delete;
-        SharedStore(SharedStore&&) = delete;
-        /*
-        // For KV store
-        bool getValue(const std::string& key, std::string& value);
-        void setValue(const std::string&key,const std::string& value, int expiry = -1, ExpiryTimeUnit unit = ExpiryTimeUnit::MILLISECONDS);
-        std::string getKeyType(const std::string& keyname);
-        void setKeyType(const std::string& keyname, KeyType type);
-
-        // for lists
-        int list_push_front(const std::string& listname,std::vector<std::string>& element);
-        int list_push_back(const std::string& listname,std::vector<std::string>& element);
-        std::vector<std::string> list_pop_front(const std::string& listname,bool isblocking = false,int count =1);
-        std::vector<std::string> getListRange(const std::string& list_name,int start,int stop);
-        std::size_t getListSize(const std::string& listname);
-
-        // for streams
-        bool addStreamEntry(const std::string& stream_name,const std::string& entry_id,std::vector<std::string>& kv_pairs);
-        */
-        void registerWaitingClient(const std::string& listname,BlockedClientRef client);
-        //BlockedClientRef getNextBlockedRef(const std::string& listname);
-
-        std::shared_ptr<ClientConnection> getNextBlockedRef(const std::string& listname);
-    };
-
     int server_fd{-1};
     int port{PORTNO};
     bool is_polling{false};
