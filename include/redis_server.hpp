@@ -2,7 +2,6 @@
 
 #include <stdio.h>
 #include <chrono>
-#include <cstdint>
 #include <cstdlib>
 #include <netinet/in.h>
 #include <cstring>
@@ -16,23 +15,24 @@
 #include <memory>
 #include <unordered_map>
 #include <queue>
-#include <utility>
 //#include <asio.hpp>
 
 #include "client_connection.hpp"
 #include "message_types.hpp"
+//#include "stream_store.hpp"
+#include "database_store.hpp"
 
 #define PORTNO 6379
 
+/*
 enum class ExpiryTimeUnit
 {
     MILLISECONDS,
     SECONDS
 };
+*/
 
 enum class KeyType;
-using StreamEntry = std::vector<std::pair<std::string,std::string>>;
-using Stream = std::vector<StreamEntry>;
 
 using BlockedClientRef = std::weak_ptr<ClientConnection>;
 
@@ -52,8 +52,8 @@ private:
         std::unordered_map<std::string, KeyType> key_item_types;
         std::unordered_map<std::string,KeyRecord> kv_store;
         std::unordered_map<std::string,std::vector<std::string>> list_store;
-        std::unordered_map<std::string,Stream> streams_store;
-
+        StreamStore streams;
+        
         std::unordered_map<std::string,std::queue<BlockedClientRef>> waiting_clients;
        
     public:
@@ -96,6 +96,7 @@ private:
     //std::vector<std::unique_ptr<ClientConnection>> clients;
     std::vector<std::shared_ptr<ClientConnection>> clients;
     SharedStore global_store;
+    Database db_;
 
     CommandResult handleSetKey(const std::vector<std::string>& cmd);
     CommandResult handleGetKey(const std::string& keyname);

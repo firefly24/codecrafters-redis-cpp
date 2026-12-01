@@ -1,0 +1,235 @@
+#include <iterator>
+
+#include "database_store.hpp"
+#include "key_types.hpp"
+//#include "stream_store.hpp"
+
+bool Database::expireKey(const std::string& key)
+{
+    auto it = strings.find(key);
+
+    if(it == strings.end())
+        return false;
+
+    StringRecord& record = it->second;
+    if( record.expiry.has_value() )
+    {
+        // NOTE: Lazy expiration strateigy
+        auto now = std::chrono::steady_clock::now();
+        if(now >= *record.expiry)
+        {
+            // delete expired entry
+            strings.erase(it);
+            key_types.erase(key);
+            return true;
+        }
+    }
+    return false;
+}
+
+std::string Database::getKeyType(const std::string& keyname)
+{
+    KeyType keytype = KeyType::NONE;
+
+    if(keyname.empty())
+        return toTypeName(KeyType::NONE);
+
+    expireKey(keyname);
+
+    auto it = key_types.find(keyname);
+
+    keytype = (it != key_types.end())?it->second:KeyType::NONE;
+    
+    return toTypeName(keytype);
+}
+
+
+void Database::setKeyType(const std::string& keyname, KeyType type)
+{
+    // TODO: check if the key's type already exists and keytype validation
+    if(!keyname.empty())
+        key_types[keyname] = type;   
+}
+
+bool Database::getValue(const std::string& key, std::string& value)
+{
+    expireKey(key);
+    
+    auto it = strings.find(key);
+
+    if(it == strings.end())
+        return false;
+
+    value = it->second.value;
+    return true;
+}
+void Database::setValue(const std::string& key,const std::string& value, 
+            int expiry, 
+            ExpiryTimeUnit unit)
+{
+    if(key.empty())
+        return;
+
+    StringRecord record;
+    record.value = value;
+
+    if(expiry != -1)
+    {
+        if(unit == ExpiryTimeUnit::MILLISECONDS)
+            record.expiry = std::chrono::steady_clock::now() + std::chrono::milliseconds(expiry);
+        else
+            record.expiry = std::chrono::steady_clock::now() + std::chrono::seconds(expiry);
+    }
+    strings[key] = std::move(record);
+    setKeyType(key, KeyType::STRING);
+}
+
+
+// for list type
+int Database::pushFront(const std::string& listname,const std::vector<std::string>& elements)
+{
+    if(listname.empty())
+        return -1;
+
+    if(elements.empty())
+        return 0;
+
+    ListRecord& list = lists[listname];
+
+    setKeyType(listname, KeyType::LIST);
+
+    // permit empty element string for now, unless specified later
+    list.insert(list.begin(), elements.begin(),elements.end());
+    
+    //int idx = 0;
+    //while(idx < elements.size())
+    //    list.insert(list.begin(),std::move(elements[idx++]));
+
+    return list.size();
+}
+
+int Database::pushBack(const std::string& listname,const std::vector<std::string>& elements)
+{
+    if(listname.empty())
+        return -1;
+
+    if(elements.empty())
+        return 0;
+
+    ListRecord& list = lists[listname];
+
+    setKeyType(listname, KeyType::LIST);
+
+    list.insert(list.end(),elements.begin(),elements.end());
+
+    // permit empty element string for now, unless specified later
+    //int idx = 0;
+    //while(idx < elements.size())
+    //    list.push_back(std::move(elements[idx++]));
+
+    return list.size();
+}
+
+std::vector<std::string> Database::popFront(const std::string& listname,bool append_listname,int count)
+{
+    if(listname.empty())
+        return {};
+
+    std::vector<std::string> elements = {};
+
+    if(append_listname)
+        elements.push_back(listname);
+
+    auto it = lists.find(listname);
+
+    if(it == lists.end())
+        return elements;
+
+    ListRecord& list = it->second;
+    count = std::min(std::max(count,1),(int)list.size());
+
+    if(!count)
+        return elements;
+
+    elements.insert(elements.end(), list.begin(),(list.begin()+count));
+    list.erase(list.begin(),list.begin()+count);
+    /*
+    while( count && !list.empty())
+    {
+        elements.push_back(std::move(list.front()));
+        list.erase(list.begin());
+        count--;
+    }
+    */
+    if(list.empty())
+    {
+        key_types.erase(listname);
+        lists.erase(it);
+    }
+
+    return elements;
+}
+
+std::vector<std::string> Database::getListRange(const std::string& listname,int start,int stop)
+{
+    if(listname.empty())
+        return {};
+    
+    auto it = lists.find(listname);
+    if( it == lists.end() )
+        return {};
+    
+    const ListRecord& list = it->second;
+
+    int list_size = (int)list.size();
+
+    if( start<0 )
+        start = std::max(0,start+list_size);
+    if( stop<0 )
+        stop = std::max(0,stop+list_size);
+
+    stop = std::min(stop, list_size - 1) ;
+
+    if( (start >= list_size) || (start > stop) )
+        return {};
+
+    //if( start > stop )
+    //    return {};
+
+    return std::vector(list.begin()+start, list.begin()+ stop+1);
+}
+
+std::size_t Database::getListSize(const std::string& listname)
+{
+    if(listname.empty())
+        return 0;
+
+    auto it = lists.find(listname);
+
+    if(it == lists.end()) 
+        return 0;
+
+    return it->second.size();
+}
+
+DatabaseError Database::addStreamEntry(const std::string& stream_name,const std::string& entry_id,const std::vector<std::string>& kv_pairs)
+{
+    if(stream_name.empty() || (kv_pairs.size()%2) )
+        return DatabaseError::INVALID_KEY;
+
+    //Stream& stream = streams_store[stream_name];
+
+    StreamErr ret = streams.addEntry(stream_name,entry_id,kv_pairs);
+
+    if(ret != StreamErr::NONE)
+    {  
+        if(ret == StreamErr::ENTRY_ID_LESSER)
+            return DatabaseError::STREAM_ENTRY_ID_LESSER;
+        if(ret == StreamErr::ENTRY_ID_ZERO)
+            return DatabaseError::STREAM_ENTRY_ID_ZERO;
+        if(ret == StreamErr::INVALID_ARGS)
+            return DatabaseError::INVALID_ARGS;
+    }
+    setKeyType(stream_name, KeyType::STREAM);
+    return DatabaseError::NONE;
+}

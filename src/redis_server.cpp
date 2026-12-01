@@ -1,7 +1,6 @@
 #include <chrono>
 #include <climits>
 #include <cstddef>
-#include <format>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -13,14 +12,25 @@
 #include <sys/poll.h>
 #include <vector>
 #include <algorithm>
+#include <unordered_map>
 
 #include "redis_server.hpp"
 #include "client_connection.hpp"
 #include "command_types.hpp"
+#include "database_store.hpp"
 #include "key_types.hpp"
 #include "message_types.hpp"
+#include "stream_store.hpp"
 
 
+static const std::unordered_map<DatabaseError,std::string> db_err_msg_ =
+{
+    {DatabaseError::NONE, ""},
+    {DatabaseError::INVALID_ARGS, ""},
+    {DatabaseError::INVALID_KEY, ""},
+    {DatabaseError::STREAM_ENTRY_ID_ZERO, "ERR The ID specified in XADD must be greater than 0-0"},
+    {DatabaseError::STREAM_ENTRY_ID_LESSER, "ERR The ID specified in XADD is equal or smaller than the target stream top item"}
+};
 
 RedisServer::RedisServer()
 {
@@ -309,7 +319,8 @@ CommandResult RedisServer::handleGetType(const std::string& keyname)
 {
     CommandResult response;
 
-    response.result = global_store.getKeyType(keyname);
+    //response.result = global_store.getKeyType(keyname);
+    response.result = db_.getKeyType(keyname);
     response.type = MsgType::SIMPLE;
 
     return response;
@@ -318,7 +329,8 @@ CommandResult RedisServer::handleGetType(const std::string& keyname)
 CommandResult RedisServer::handleGetKey(const std::string& keyname)
 {
     CommandResult response;
-    if(global_store.getValue(keyname,response.result))
+    //if(global_store.getValue(keyname,response.result))
+    if(db_.getValue(keyname, response.result))
         response.type = MsgType::BULK;
     else
         response.type =  MsgType::EMPTY;
@@ -331,10 +343,11 @@ CommandResult RedisServer::handleSetKey(const std::vector<std::string>& cmd)
 
     if(cmd.size() >=3)
     {
-        global_store.setKeyType(cmd[1], KeyType::STRING);
+        //global_store.setKeyType(cmd[1], KeyType::STRING);
         if(cmd.size() == 3)
         {
-            global_store.setValue(cmd[1],cmd[2]); 
+            //global_store.setValue(cmd[1],cmd[2]); 
+            db_.setValue(cmd[1],cmd[2]); 
             response.result = "OK";
             response.type = MsgType::SIMPLE;
         }
@@ -346,11 +359,13 @@ CommandResult RedisServer::handleSetKey(const std::vector<std::string>& cmd)
             response.type =  MsgType::SIMPLE;
             if(cmd[3] == "EX")
             {
-                global_store.setValue(cmd[1],cmd[2],duration,ExpiryTimeUnit::SECONDS);
+                //global_store.setValue(cmd[1],cmd[2],duration,ExpiryTimeUnit::SECONDS);
+                db_.setValue(cmd[1],cmd[2],duration,ExpiryTimeUnit::SECONDS);
             }
             else if(cmd[3] == "PX")
             {
-                global_store.setValue(cmd[1], cmd[2], duration,ExpiryTimeUnit::MILLISECONDS);
+                //global_store.setValue(cmd[1], cmd[2], duration,ExpiryTimeUnit::MILLISECONDS);
+                db_.setValue(cmd[1], cmd[2], duration,ExpiryTimeUnit::MILLISECONDS);
             }
             else {
                 response.result = "";
@@ -365,7 +380,8 @@ CommandResult RedisServer::handleListLength(const std::string& listname)
 {
     CommandResult response;
 
-    std::size_t list_size = global_store.getListSize(listname);
+    //std::size_t list_size = global_store.getListSize(listname);
+    std::size_t list_size = db_.getListSize(listname);
 
     response.result = std::to_string(list_size);
     response.type = MsgType::INTEGER;
@@ -380,9 +396,15 @@ CommandResult RedisServer::handleListPush(bool front,const std::vector<std::stri
     {
         std::vector<std::string> items(cmd.begin()+2,cmd.end());
         if(front)
-            list_size = global_store.list_push_front(cmd[1], items);
+        {
+            //list_size = global_store.list_push_front(cmd[1], items);
+            list_size = db_.pushFront(cmd[1], items);
+        }
         else
-            list_size = global_store.list_push_back(cmd[1], items);
+        {
+            //list_size = global_store.list_push_back(cmd[1], items);
+            list_size = db_.pushBack(cmd[1], items);
+        }
     }
     if(list_size != -1)
     {
@@ -399,7 +421,8 @@ CommandResult RedisServer::handleListPop(const std::string& listname,bool is_blo
 
     array_count = (is_blocking)?1:array_count;
 
-    response.result_array =  global_store.list_pop_front(listname,is_blocking,array_count);
+    //response.result_array =  global_store.list_pop_front(listname,is_blocking,array_count);
+    response.result_array =  db_.popFront(listname,is_blocking,array_count);
 
     if(!response.result_array.size())
         return response;
@@ -422,7 +445,8 @@ CommandResult RedisServer::handleListPop(const std::string& listname,bool is_blo
 CommandResult RedisServer::handleLeftRange(const std::string& listname,int start, int stop)
 {
     CommandResult response;
-    response.result_array = global_store.getListRange(listname,start,stop);
+    //response.result_array = global_store.getListRange(listname,start,stop);
+    response.result_array = db_.getListRange(listname,start,stop);
     response.type = MsgType::ARRAY;
 
     return response;
@@ -439,10 +463,17 @@ CommandResult RedisServer::handleStreamAdd(const std::vector<std::string>& cmd)
 
         std::vector<std::string> kv_pairs(cmd.begin()+3,cmd.end());
 
-        if(global_store.addStreamEntry(stream_name,entry_id, kv_pairs))
+        //if(global_store.addStreamEntry(stream_name,entry_id, kv_pairs))
+        const DatabaseError ret = db_.addStreamEntry(stream_name,entry_id,kv_pairs);
+        if(ret == DatabaseError::NONE)
         {
             response.result = entry_id;
             response.type = MsgType::BULK;
+        }
+        else 
+        {
+            response.result = db_err_msg_.at(ret);
+            response.type = MsgType::ERROR;
         }
     }
 
@@ -478,6 +509,7 @@ RedisServer::~RedisServer()
         close(server_fd);
 }
 
+/*
 bool RedisServer::SharedStore::getValue(const std::string& key, std::string& value)
 {
     if(kv_store.contains(key))
@@ -531,7 +563,6 @@ void RedisServer::SharedStore::setKeyType(const std::string& keyname, KeyType ty
     if(!keyname.empty())
         key_item_types[keyname] = type;   
 }
-
 
 // Takes full command vector as input, and consumes all the list elements
 int RedisServer::SharedStore::list_push_back(const std::string& list_name,std::vector<std::string>& elements)
@@ -643,25 +674,18 @@ bool RedisServer::SharedStore::addStreamEntry(const std::string& stream_name,con
     if(stream_name.empty() || (kv_pairs.size()%2) )
         return false;
 
-    Stream& stream = streams_store[stream_name];
+    //Stream& stream = streams_store[stream_name];
 
     setKeyType(stream_name, KeyType::STREAM);
 
-    StreamEntry stream_entry = {{"id", entry_id}}; 
+    StreamErr ret = streams.addEntry(stream_name,entry_id,kv_pairs);
 
-    auto key = kv_pairs.begin();
-    while(key != kv_pairs.end())
-    {
-        auto value = key+1;
-        stream_entry.emplace_back(*key,*value);
-        key +=2;
-    }
-
-    stream.push_back(std::move(stream_entry));
-
-    return true;
+    if(ret == StreamErr::NONE)
+        return true;
+    else
+        return false;
 }
-
+*/
 void RedisServer::SharedStore::registerWaitingClient(const std::string& listname, BlockedClientRef client)
 {
     if(listname.empty())

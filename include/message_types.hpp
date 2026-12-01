@@ -11,6 +11,7 @@ enum class MsgType
     INTEGER,
     ARRAY,
     DEFER,
+    ERROR,
     INVALID 
 };
 

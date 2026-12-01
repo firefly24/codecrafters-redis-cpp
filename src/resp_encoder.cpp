@@ -13,7 +13,6 @@ std::string RESPEncoder::encodeMsg(std::string msg, MsgType encode_type)
     {
         return "+" + msg + separator;
     }
-
     if(encode_type == MsgType::BULK)
     {
         return "$" + std::to_string(msg.length()) + separator + msg + separator;
@@ -32,8 +31,14 @@ std::string RESPEncoder::encodeMsg(std::string msg, MsgType encode_type)
     {
         return "*-1" + separator;
     }
+    if(encode_type == MsgType::ERROR)
+    {
+        return "-" + msg + separator;
+    }
     if(encode_type == MsgType::DEFER)
+    {
         throw std::runtime_error("DEFER should never be encoded");
+    }
     return "";
 }
 
