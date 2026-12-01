@@ -23,6 +23,9 @@ std::shared_ptr<ClientConnection> ClientManager::getNextBlockedRef(const std::st
             if(client && client->isBlocked())
                 return client;
         }
+        
+        if(waiters.empty())
+            waiting_clients.erase(it);
     }
     return nullptr;
 }

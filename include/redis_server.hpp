@@ -24,17 +24,7 @@
 
 #define PORTNO 6379
 
-/*
-enum class ExpiryTimeUnit
-{
-    MILLISECONDS,
-    SECONDS
-};
-*/
-
 enum class KeyType;
-
-using BlockedClientRef = std::weak_ptr<ClientConnection>;
 
 class RedisServer
 {
@@ -45,9 +35,7 @@ private:
     bool is_polling{false};
     struct sockaddr_in server_addr{};
     struct sockaddr_in client_addr{};
-    //std::vector<std::unique_ptr<ClientConnection>> clients;
     std::vector<std::shared_ptr<ClientConnection>> clients;
-    //SharedStore global_store;
     Database db_;
     ClientManager manager_;
 

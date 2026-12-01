@@ -1,12 +1,15 @@
 #include "stream_store.hpp"
 
 
-StreamErr StreamStore::addEntry(const std::string& stream_name,const std::string& entry_id,const std::vector<std::string>& kv_pairs)
+
+StreamErr StreamStore::addEntry(const std::string& stream_name,std::string& entryid_str,const std::vector<std::string>& kv_pairs)
 {
     if(stream_name.empty() || (kv_pairs.size()%2) )
         return StreamErr::INVALID_ARGS;
 
-    EntryId new_id = parseEntryId(entry_id);
+    EntryId prev_id = getLastEntryId(stream_name);
+    
+    EntryId new_id = parseEntryId(entryid_str,prev_id);
 
     if(!new_id.isValid())
         return StreamErr::ENTRY_ID_ZERO;
@@ -19,6 +22,7 @@ StreamErr StreamStore::addEntry(const std::string& stream_name,const std::string
     // set new entry ID
     StreamEntry stream_entry;
     stream_entry.entry_id = new_id; 
+    entryid_str = new_id.toString();
 
     // Set all key-value pairs
     auto key = kv_pairs.begin();
@@ -34,7 +38,7 @@ StreamErr StreamStore::addEntry(const std::string& stream_name,const std::string
     return StreamErr::NONE;
 }
 
-EntryId StreamStore::parseEntryId(const std::string& entryid_raw)
+EntryId StreamStore::parseEntryId(const std::string& entryid_raw, const EntryId& entryid_prev)
 {
     EntryId entry_id;
     std::size_t pos = entryid_raw.find('-');
@@ -50,6 +54,14 @@ EntryId StreamStore::parseEntryId(const std::string& entryid_raw)
         if(seqno == "*")
         {
             // TODO: auto generate seqno
+            if(entryid_prev.milliseconds == entry_id.milliseconds)
+            {
+                entry_id.sequence = entryid_prev.sequence + 1;
+            }
+            else 
+            {
+                entry_id.sequence = 0;
+            }
         }
         else 
         {
@@ -61,8 +73,6 @@ EntryId StreamStore::parseEntryId(const std::string& entryid_raw)
 
 StreamErr StreamStore::validateEntryId(const EntryId& new_entryid,const Stream& stream) const
 {
-   // EntryId new_entryid = parseEntryId(entry_id);
-
     if (!new_entryid.isValid())
         return StreamErr::ENTRY_ID_ZERO;
 
@@ -72,4 +82,25 @@ StreamErr StreamStore::validateEntryId(const EntryId& new_entryid,const Stream& 
         return (new_entryid > stream.back().entry_id)?StreamErr::NONE : StreamErr::ENTRY_ID_LESSER;
     }
     return StreamErr::NONE;
+}
+
+EntryId StreamStore::getLastEntryId(const std::string& stream_name)
+{
+    EntryId last_id;
+
+    if(stream_name.empty())
+        return last_id;
+
+    auto it = streams_store.find(stream_name);
+
+    if(it != streams_store.end())
+    {
+        Stream &stream = it->second;
+        if(stream.empty())
+            return last_id;
+
+        return stream.back().entry_id;
+    }
+
+    return last_id;
 }

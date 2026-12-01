@@ -67,6 +67,6 @@ class Database
     std::size_t getListSize(const std::string& listname);
 
     // for streams
-    DatabaseError addStreamEntry(const std::string& stream_name,const std::string& entry_id,const std::vector<std::string>& kv_pairs);
+    DatabaseError addStreamEntry(const std::string& stream_name,std::string& entry_id,const std::vector<std::string>& kv_pairs);
 
 };

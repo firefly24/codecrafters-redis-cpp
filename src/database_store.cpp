@@ -209,7 +209,7 @@ std::size_t Database::getListSize(const std::string& listname)
     return it->second.size();
 }
 
-DatabaseError Database::addStreamEntry(const std::string& stream_name,const std::string& entry_id,const std::vector<std::string>& kv_pairs)
+DatabaseError Database::addStreamEntry(const std::string& stream_name,std::string& entry_id,const std::vector<std::string>& kv_pairs)
 {
     if(stream_name.empty() || (kv_pairs.size()%2) )
         return DatabaseError::INVALID_KEY;

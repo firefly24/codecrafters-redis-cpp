@@ -32,31 +32,6 @@ struct EntryId{
             milliseconds(timestamp_ms),
             sequence((seqno)) {}
 
-    /*
-    EntryId(const std::string& entryid_str)
-    {
-        std::size_t pos = entryid_str.find('-');
-        
-        if(pos == std::string::npos)
-        {
-            // TODO auto generate entryid
-        }
-        else
-        {
-            milliseconds = std::stoi(entryid_str.substr(0,pos));
-            std::string seqno = entryid_str.substr(pos);
-            if(seqno == "*")
-            {
-                // TODO: auto generate seqno
-            }
-            else 
-            {
-                sequence = std::stoi(seqno);
-            }
-        }
-    }
-        */
-
     bool operator>(const EntryId& other) const
     {
         if(milliseconds == other.milliseconds)
@@ -65,14 +40,26 @@ struct EntryId{
         return milliseconds > other.milliseconds;
     }
 
+    std::string toString() const 
+    {
+        return std::to_string(milliseconds) + "-" + std::to_string(sequence);
+    }
+
     bool isValid() const
+    {
+        return ( milliseconds != 0) || (sequence != 0);
+    }
+
+    bool isZero() const
     {
         return ( milliseconds != 0) || (sequence != 0);
     }
 };
 
+
+static const EntryId zero_id_(0,0);
+
 struct StreamEntry{
-    //std::string entry_id;
     EntryId entry_id;
     std::vector<std::pair<std::string,std::string>> kvalues;
 };
@@ -86,9 +73,11 @@ private:
 
 public:
 
-    EntryId parseEntryId(const std::string& entryid_raw);
+    EntryId parseEntryId(const std::string& entryid_raw, const EntryId& entryid_prev = zero_id_);
     StreamErr validateEntryId(const EntryId& new_entryid,const Stream& stream_name) const;
 
-    StreamErr addEntry(const std::string& stream_name,const std::string& entry_id,const std::vector<std::string>& kv_pairs);
+    StreamErr addEntry(const std::string& stream_name, std::string& entry_id,const std::vector<std::string>& kv_pairs);
+
+    EntryId getLastEntryId(const std::string& stream_name);
 
 };
