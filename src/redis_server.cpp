@@ -481,10 +481,10 @@ CommandResult RedisServer::handleStreamRange(const std::vector<std::string>& cmd
     const std::string& start_id = cmd[2];
     const std::string& end_id = cmd[3];
 
-    std::vector<StreamEntry> res = db_.getStreamRange(stream_name, start_id, end_id);
+    std::vector<StreamEntry> entries = db_.getStreamRange(stream_name, start_id, end_id);
 
     // TODO: convert result into CommandResult response
-    response.result = RESPEncoder::encodeStream(res);
+    response.result = RESPEncoder::encodeStream(entries);
     response.type = MsgType::RAW;
 
     return response;

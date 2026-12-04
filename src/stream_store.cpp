@@ -140,120 +140,21 @@ bool Stream::empty() const
     return stream_.empty();
 }
 
-/*
-StreamErr Stream::addEntry(std::string& entryid_str,const std::vector<std::string>& kv_pairs)
-{
-    if((kv_pairs.size()%2) )
-        return StreamErr::INVALID_ARGS;
-
-    EntryId prev_id = getLastEntryId();
-    
-    EntryId new_id = parseEntryId(entryid_str,prev_id);
-
-    if(!new_id.isValid())
-        return StreamErr::ENTRY_ID_ZERO;
-
-    Stream& stream = streams_[stream_name];
-
-    if(validateEntryId(new_id,stream) != StreamErr::NONE)
-        return StreamErr::ENTRY_ID_LESSER;
-
-    // set new entry ID
-    StreamEntry stream_entry;
-    stream_entry.entry_id = new_id; 
-    entryid_str = new_id.toString();
-
-    // Set all key-value pairs
-    auto key = kv_pairs.begin();
-    while(key != kv_pairs.end())
-    {
-        auto value = key+1;
-        stream_entry.kvalues.emplace_back(*key,*value);
-        key +=2;
-    }
- 
-    stream.push_back(std::move(stream_entry));
-
-    return StreamErr::NONE;
-}
-
-EntryId StreamStore::parseEntryId(const std::string& entryid_raw, const EntryId& entryid_prev)
-{
-    EntryId entry_id;
-    std::size_t pos = entryid_raw.find('-');
-    
-    if(pos == std::string::npos)
-    {
-        if(entryid_raw == "*")
-        {
-            uint64_t timestamp_ms = get_current_timestamp_ms();
-            if(timestamp_ms == entryid_prev.milliseconds )
-                entry_id.sequence = entryid_prev.sequence + 1;
-
-            entry_id.milliseconds = timestamp_ms;
-        }
-        return entry_id;
-    }
-
-    entry_id.milliseconds = std::stoi(entryid_raw.substr(0,pos));
-    std::string seqno = entryid_raw.substr(pos+1);
-    if(seqno == "*")
-    {
-        entry_id.sequence = (entryid_prev.milliseconds == entry_id.milliseconds)
-                                ?entryid_prev.sequence + 1: 0;
-    }
-    else 
-    {
-        entry_id.sequence = std::stoi(seqno);
-    }
-    return entry_id;
-}
-
-StreamErr StreamStore::validateEntryId(const EntryId& new_entryid,const Stream& stream) const
-{
-    if (!new_entryid.isValid())
-        return StreamErr::ENTRY_ID_ZERO;
-
-    // get last entryid of the stream
-    if(!stream.empty())
-        return (new_entryid > stream.back().entry_id)?StreamErr::NONE : StreamErr::ENTRY_ID_LESSER;
-
-    return StreamErr::NONE;
-}
-
-EntryId Stream::getLastEntryId(const std::string& stream_name)
-{
-    EntryId last_id;
-
-    if(stream_name.empty())
-        return last_id;
-
-    auto it = streams_.find(stream_name);
-
-    if(it != streams_.end())
-    {
-        Stream &stream = it->second;
-        if(!stream.empty())
-            return stream.back().entry_id;
-    }
-
-    return last_id;
-}
-*/
-
 std::vector<StreamEntry> Stream::getEntriesRange(const std::string& start_id,const std::string& end_id)
 {
     if(start_id.empty() || end_id.empty())
         return {};
 
-    EntryId start_entryid = EntryId::rangeStart(start_id);
     EntryId end_entryid = EntryId::rangeEnd(end_id);
 
     auto start = stream_.begin();
+    if(start_id != "-")
+    {
+        EntryId start_entryid = EntryId::rangeStart(start_id);
 
-    // TODO, revisit logic
-    while( (start != stream_.end()) && (start_entryid > start->entry_id) )
-        start++;
+        while( (start != stream_.end()) && (start_entryid > start->entry_id) )
+            start++;
+    }
 
     auto end = start;
     while ( (end != stream_.end()) && !(end->entry_id > end_entryid) ) 
