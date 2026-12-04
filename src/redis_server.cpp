@@ -12,6 +12,7 @@
 #include <vector>
 #include <algorithm>
 #include <unordered_map>
+#include <cctype>
 
 #include "redis_server.hpp"
 #include "client_connection.hpp"
@@ -507,7 +508,12 @@ CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd
     if( (cmd.size()!=4)  )
         return response;
 
-    if( (cmd[1] != "STREAMS") || cmd[1] != "streams")
+    std::string arg1 = cmd[1];
+
+    std::transform(arg1.begin(), arg1.end(), arg1.begin(),
+                   [](unsigned char ch){return std::toupper(ch);} );
+    
+    if( (arg1 != "STREAMS") )
         return response;
 
     const std::string& stream_name = cmd[2];
