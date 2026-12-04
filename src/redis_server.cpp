@@ -19,6 +19,7 @@
 #include "database_store.hpp"
 #include "message_types.hpp"
 #include "resp_encoder.hpp"
+#include "stream_store.hpp"
 
 
 static const std::unordered_map<DatabaseError,std::string> db_err_msg_ =
@@ -302,11 +303,20 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd)
             break;
         }
         case Command::XRANGE:
+        {
             if(cmd.size() == 4)
             {
                 return handleStreamRange(cmd);
             }
             break;
+        }
+        case Command::XREAD:
+        {
+            if(cmd.size() == 4)
+            {
+                return handleStreamReads(cmd);
+            }
+        }
         default:
         {
 
@@ -490,17 +500,29 @@ CommandResult RedisServer::handleStreamRange(const std::vector<std::string>& cmd
     return response;
 }
 
+CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd)
+{
+    CommandResult response;
+
+    if( (cmd.size()!=4) || (cmd[1] != "STREAMS") )
+        return response;
+
+    const std::string& stream_name = cmd[2];
+    const std::string& start_id = cmd[3];
+
+    std::vector<StreamEntry> entries = db_.getStreamEntriesFrom(stream_name,start_id);
+
+    response.result = "*1\r\n*2\r\n" + RESPEncoder::encodeMsg(stream_name,MsgType::BULK);
+    response.result += RESPEncoder::encodeStream(entries);
+    response.type = MsgType::RAW;
+
+    return response;
+}
+
 void RedisServer::requestWaiterRegistration(const std::string& listname,BlockedClientRef client)
 {
     manager_.registerWaitingClient(listname,client);
 }
-
-/*
-std::shared_ptr<ClientConnection> RedisServer::getNextWaitingClient(const std::string& listname)
-{
-    return manager_.getNextBlockedRef(listname);
-}
-    */
 
 void RedisServer::wakeBlockedClient(std::string& listname)
 {

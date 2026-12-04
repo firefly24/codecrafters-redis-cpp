@@ -158,11 +158,26 @@ std::vector<StreamEntry> Stream::getEntriesRange(const std::string& start_id,con
     if(end_id != "+")
     {
         EntryId end_entryid = EntryId::rangeEnd(end_id);
-        
+
         end = start;
         while ( (end != stream_.end()) && !(end->entry_id > end_entryid) ) 
             end++;
     }
 
     return std::vector<StreamEntry>(start, end);
+}
+
+std::vector<StreamEntry> Stream::getEntriesAfter(const std::string& start_id)
+{
+    if(start_id.empty())
+        return {};
+
+    auto start = stream_.begin();
+
+    EntryId min_entryid = EntryId::rangeStart(start_id);
+
+    while( (start != stream_.end()) && !(start->entry_id > min_entryid) )
+        ++start;
+
+    return std::vector<StreamEntry>(start,stream_.end());
 }

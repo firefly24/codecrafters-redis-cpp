@@ -98,7 +98,7 @@ int Database::pushFront(const std::string& listname,const std::vector<std::strin
 
     // permit empty element string for now, unless specified later
     list.insert(list.begin(), elements.rbegin(),elements.rend());
-    
+
     return list.size();
 }
 
@@ -235,4 +235,17 @@ std::vector<StreamEntry> Database::getStreamRange(const std::string& stream_name
 
     return it->second.getEntriesRange(start_id, end_id);
 
+}
+
+std::vector<StreamEntry> Database::getStreamEntriesFrom(const std::string& stream_name, const std::string& start_from)
+{
+    if(stream_name.empty()) 
+        return {};
+
+    auto it = streams.find(stream_name);
+
+    if(it == streams.end())
+        return {};
+
+    return it->second.getEntriesAfter(start_from);
 }

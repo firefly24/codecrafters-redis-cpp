@@ -80,6 +80,7 @@ public:
     StreamErr addEntry(std::string& entry_id,const std::vector<std::string>& kv_pairs);
 
     std::vector<StreamEntry> getEntriesRange(const std::string& start_id,const std::string& end_id);
+    std::vector<StreamEntry> getEntriesAfter(const std::string& start_id);
 
     bool empty() const;
 };

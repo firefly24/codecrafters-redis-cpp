@@ -47,8 +47,7 @@ private:
 
     CommandResult handleStreamAdd(const std::vector<std::string>& cmd);
     CommandResult handleStreamRange(const std::vector<std::string>& cmd);
-
-    std::string encodeStreamEntry(const StreamEntry& strem_entry);
+    CommandResult handleStreamReads(const std::vector<std::string>& cmd);
 
 public:
 
