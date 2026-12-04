@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 #include <utility>
-#include <unordered_map>
 
 enum class StreamErr{
     NONE,
@@ -52,8 +51,11 @@ struct EntryId{
 
     bool isZero() const
     {
-        return ( milliseconds != 0) || (sequence != 0);
+        return ( milliseconds == 0) && (sequence == 0);
     }
+
+    static EntryId rangeStart(const std::string& raw_id);
+    static EntryId rangeEnd(const std::string& raw_id);
 };
 
 
@@ -63,21 +65,21 @@ struct StreamEntry{
     EntryId entry_id;
     std::vector<std::pair<std::string,std::string>> kvalues;
 };
-using Stream = std::vector<StreamEntry>;
 
-class StreamStore{
+class Stream{
 
 private:
-    std::unordered_map<std::string,Stream> streams_store;
-
+    std::vector<StreamEntry> stream_;
 
 public:
 
-    EntryId parseEntryId(const std::string& entryid_raw, const EntryId& entryid_prev = zero_id_);
-    StreamErr validateEntryId(const EntryId& new_entryid,const Stream& stream_name) const;
+    EntryId parseEntryId(const std::string& entryid_raw);
+    EntryId getLastEntryId() const;
+    StreamErr validateEntryId(const EntryId& new_entryid) const;
 
-    StreamErr addEntry(const std::string& stream_name, std::string& entry_id,const std::vector<std::string>& kv_pairs);
+    StreamErr addEntry(std::string& entry_id,const std::vector<std::string>& kv_pairs);
 
-    EntryId getLastEntryId(const std::string& stream_name);
+    std::vector<StreamEntry> getEntriesRange(const std::string& start_id,const std::string& end_id);
 
+    bool empty() const;
 };

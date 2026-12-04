@@ -17,6 +17,7 @@ enum class Command
     BLPOP,
     TYPE,
     XADD,
+    XRANGE,
     UNKNOWN
 };
 
@@ -36,7 +37,8 @@ inline Command toCommand(const std::string& cmd_name)
             {"LPOP", Command::LPOP},
             {"BLPOP", Command::BLPOP},
             {"TYPE", Command::TYPE},
-            {"XADD", Command::XADD}
+            {"XADD", Command::XADD},
+            {"XRANGE", Command::XRANGE}
         };
     auto it = commands.find(cmd_name);
 

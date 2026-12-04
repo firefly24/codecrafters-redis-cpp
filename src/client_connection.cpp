@@ -95,6 +95,10 @@ std::string ClientConnection::encodeResponse(const CommandResult& response)
     {
         return RESPEncoder::encodeMsgArray(response.result_array);
     }
+    if(response.type == MsgType::RAW)
+    {
+        return response.result;
+    }
     else 
     {
         return RESPEncoder::encodeMsg(response.result, response.type);

@@ -26,7 +26,6 @@ enum class DatabaseError{
 
 template <typename ValueType>
 using KeyMap = std::unordered_map<std::string, ValueType>;
-
 using ListRecord = std::deque<std::string>;
 
 struct StringRecord{
@@ -43,7 +42,7 @@ class Database
     // data storage
     KeyMap<StringRecord> strings;
     KeyMap<ListRecord> lists;
-    StreamStore streams;
+    KeyMap<Stream> streams;
  
     bool expireKey(const std::string& key);
     
@@ -68,5 +67,6 @@ class Database
 
     // for streams
     DatabaseError addStreamEntry(const std::string& stream_name,std::string& entry_id,const std::vector<std::string>& kv_pairs);
+    std::vector<StreamEntry> getStreamRange(const std::string& stream_name,const std::string& start_id,const std::string& end_id);
 
 };

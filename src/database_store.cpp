@@ -1,5 +1,6 @@
 #include "database_store.hpp"
 #include "key_types.hpp"
+#include "stream_store.hpp"
 
 bool Database::expireKey(const std::string& key)
 {
@@ -98,10 +99,6 @@ int Database::pushFront(const std::string& listname,const std::vector<std::strin
     // permit empty element string for now, unless specified later
     list.insert(list.begin(), elements.rbegin(),elements.rend());
     
-    //int idx = 0;
-    //while(idx < elements.size())
-    //    list.insert(list.begin(),std::move(elements[idx++]));
-
     return list.size();
 }
 
@@ -118,11 +115,6 @@ int Database::pushBack(const std::string& listname,const std::vector<std::string
     setKeyType(listname, KeyType::LIST);
 
     list.insert(list.end(),elements.begin(),elements.end());
-
-    // permit empty element string for now, unless specified later
-    //int idx = 0;
-    //while(idx < elements.size())
-    //    list.push_back(std::move(elements[idx++]));
 
     return list.size();
 }
@@ -150,14 +142,7 @@ std::vector<std::string> Database::popFront(const std::string& listname,bool app
 
     elements.insert(elements.end(), list.begin(),(list.begin()+count));
     list.erase(list.begin(),list.begin()+count);
-    /*
-    while( count && !list.empty())
-    {
-        elements.push_back(std::move(list.front()));
-        list.erase(list.begin());
-        count--;
-    }
-    */
+
     if(list.empty())
     {
         key_types.erase(listname);
@@ -211,15 +196,21 @@ std::size_t Database::getListSize(const std::string& listname)
 
 DatabaseError Database::addStreamEntry(const std::string& stream_name,std::string& entry_id,const std::vector<std::string>& kv_pairs)
 {
-    if(stream_name.empty() || (kv_pairs.size()%2) )
+    if(stream_name.empty()) 
         return DatabaseError::INVALID_KEY;
 
-    //Stream& stream = streams_store[stream_name];
+    if (kv_pairs.size()%2 )
+        return DatabaseError::INVALID_ARGS;
 
-    StreamErr ret = streams.addEntry(stream_name,entry_id,kv_pairs);
+    Stream& stream = streams[stream_name];
+
+    StreamErr ret = stream.addEntry(entry_id,kv_pairs);
 
     if(ret != StreamErr::NONE)
     {  
+        if(stream.empty())
+            streams.erase(stream_name);
+
         if(ret == StreamErr::ENTRY_ID_LESSER)
             return DatabaseError::STREAM_ENTRY_ID_LESSER;
         if(ret == StreamErr::ENTRY_ID_ZERO)
@@ -229,4 +220,19 @@ DatabaseError Database::addStreamEntry(const std::string& stream_name,std::strin
     }
     setKeyType(stream_name, KeyType::STREAM);
     return DatabaseError::NONE;
+}
+
+
+std::vector<StreamEntry> Database::getStreamRange(const std::string& stream_name,const std::string& start_id,const std::string& end_id)
+{
+    if(stream_name.empty()) 
+        return {};
+
+    auto it = streams.find(stream_name);
+
+    if(it == streams.end())
+        return {};
+
+    return it->second.getEntriesRange(start_id, end_id);
+
 }

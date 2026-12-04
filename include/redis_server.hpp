@@ -1,7 +1,6 @@
 #pragma once
 
 #include <stdio.h>
-#include <chrono>
 #include <cstdlib>
 #include <netinet/in.h>
 #include <cstring>
@@ -13,14 +12,13 @@
 #include <netdb.h>
 #include <vector>
 #include <memory>
-#include <unordered_map>
-#include <queue>
 //#include <asio.hpp>
 
 #include "client_connection.hpp"
 #include "message_types.hpp"
 #include "database_store.hpp"
 #include "client_manager.hpp"
+#include "stream_store.hpp"
 
 #define PORTNO 6379
 
@@ -48,6 +46,9 @@ private:
     CommandResult handleListPush(bool front,const std::vector<std::string>& cmd);
 
     CommandResult handleStreamAdd(const std::vector<std::string>& cmd);
+    CommandResult handleStreamRange(const std::vector<std::string>& cmd);
+
+    std::string encodeStreamEntry(const StreamEntry& strem_entry);
 
 public:
 

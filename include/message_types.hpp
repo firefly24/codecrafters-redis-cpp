@@ -10,8 +10,9 @@ enum class MsgType
     NULL_ARRAY,
     INTEGER,
     ARRAY,
-    DEFER,
     ERROR,
+    DEFER,
+    RAW,
     INVALID 
 };
 

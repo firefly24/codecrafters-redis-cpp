@@ -18,6 +18,7 @@
 #include "command_types.hpp"
 #include "database_store.hpp"
 #include "message_types.hpp"
+#include "resp_encoder.hpp"
 
 
 static const std::unordered_map<DatabaseError,std::string> db_err_msg_ =
@@ -95,7 +96,6 @@ bool RedisServer::connectNonBlockingClient()
         return false;
     }
     
-    //clients.push_back(std::make_unique<ClientConnection>(client_fd, *this));
     clients.emplace_back(std::make_shared<ClientConnection>(client_fd, *this));
 
     std::cout << "Client connected\n";
@@ -110,7 +110,6 @@ int RedisServer::generateValidFds(std::vector<pollfd>& poll_fds)
     int shortest_timeout = INT_MAX;
 
     // remove invalid/ closed client connections 
-    //std::erase_if(clients,[](const std::unique_ptr<ClientConnection>& conn){return !conn->isValid();});
     std::erase_if(clients,[](const std::shared_ptr<ClientConnection>& conn){return !conn->isValid();});
     for (const auto& client_connection: clients)
     {
@@ -302,6 +301,12 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd)
             }
             break;
         }
+        case Command::XRANGE:
+            if(cmd.size() == 4)
+            {
+                return handleStreamRange(cmd);
+            }
+            break;
         default:
         {
 
@@ -462,6 +467,25 @@ CommandResult RedisServer::handleStreamAdd(const std::vector<std::string>& cmd)
             response.type = MsgType::ERROR;
         }
     }
+    return response;
+}
+
+CommandResult RedisServer::handleStreamRange(const std::vector<std::string>& cmd)
+{
+    CommandResult response;
+
+    if(cmd.size() != 4)
+        return response;
+
+    const std::string& stream_name = cmd[1];
+    const std::string& start_id = cmd[2];
+    const std::string& end_id = cmd[3];
+
+    std::vector<StreamEntry> res = db_.getStreamRange(stream_name, start_id, end_id);
+
+    // TODO: convert result into CommandResult response
+    response.result = RESPEncoder::encodeStream(res);
+    response.type = MsgType::RAW;
 
     return response;
 }
@@ -471,14 +495,17 @@ void RedisServer::requestWaiterRegistration(const std::string& listname,BlockedC
     manager_.registerWaitingClient(listname,client);
 }
 
+/*
 std::shared_ptr<ClientConnection> RedisServer::getNextWaitingClient(const std::string& listname)
 {
     return manager_.getNextBlockedRef(listname);
 }
+    */
 
 void RedisServer::wakeBlockedClient(std::string& listname)
 {
-    std::shared_ptr<ClientConnection> client = getNextWaitingClient(listname);
+    //std::shared_ptr<ClientConnection> client = getNextWaitingClient(listname);
+    std::shared_ptr<ClientConnection> client = manager_.getNextBlockedRef(listname);
     
     if(!client)
         return;
