@@ -504,7 +504,10 @@ CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd
 {
     CommandResult response;
 
-    if( (cmd.size()!=4) || (cmd[1] != "STREAMS") )
+    if( (cmd.size()!=4)  )
+        return response;
+
+    if( (cmd[1] != "STREAMS") || cmd[1] != "streams")
         return response;
 
     const std::string& stream_name = cmd[2];
