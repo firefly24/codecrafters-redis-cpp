@@ -313,7 +313,7 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd)
         }
         case Command::XREAD:
         {
-            if(cmd.size() == 4)
+            if(cmd.size() >= 4)
             {
                 return handleStreamReads(cmd);
             }
@@ -505,7 +505,7 @@ CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd
 {
     CommandResult response;
 
-    if( (cmd.size()!=4)  )
+    if( (cmd.size() < 4) && (cmd.size()%2) )
         return response;
 
     std::string arg1 = cmd[1];
@@ -516,13 +516,25 @@ CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd
     if( (arg1 != "STREAMS") )
         return response;
 
-    const std::string& stream_name = cmd[2];
-    const std::string& start_id = cmd[3];
+    int num_streams = (cmd.size()-2)/2;
 
-    std::vector<StreamEntry> entries = db_.getStreamEntriesFrom(stream_name,start_id);
+    std::vector<std::vector<StreamEntry>> stream_results;
+    stream_results.reserve(num_streams);
 
-    response.result = "*1\r\n*2\r\n" + RESPEncoder::encodeMsg(stream_name,MsgType::BULK);
-    response.result += RESPEncoder::encodeStream(entries);
+    response.result += "*" + std::to_string(num_streams)  + "\r\n";
+
+    for(int idx = 2;idx < (num_streams+2); idx++)
+    {
+        const std::string& stream_name = cmd[idx];
+        const std::string& start_id = cmd[idx + num_streams];
+
+        //std::vector<StreamEntry> entries = db_.getStreamEntriesFrom(stream_name,start_id);
+
+        stream_results.push_back(db_.getStreamEntriesFrom(stream_name,start_id));
+
+        response.result += "*2\r\n" + RESPEncoder::encodeMsg(stream_name,MsgType::BULK);
+        response.result += RESPEncoder::encodeStream(stream_results.back());
+    }
     response.type = MsgType::RAW;
 
     return response;
