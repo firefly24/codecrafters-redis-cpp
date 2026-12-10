@@ -14,8 +14,7 @@
 #include "resp_parser.hpp"
 
 ClientConnection::ClientConnection(int fd, RedisServer& server): client_fd(fd), 
-                                                                 server_(server),
-                                                                 is_blocked(false)
+                                                                 server_(server)
 {
 
 }
@@ -64,10 +63,8 @@ bool ClientConnection::serveRequest()
 bool ClientConnection::handleResponse(const CommandResult& response)
 {
     if(response.type == MsgType::DEFER)
-    {
-        //deferResponse(response);
         return true;
-    }
+
     std::string reply = encodeResponse(response);
     return sendResponse(reply);
 }
@@ -116,25 +113,10 @@ bool ClientConnection::isValid() const
 
 bool ClientConnection::isBlocked() const
 {
-    return is_blocked;
+    return (pending_request_ != nullptr);
 }
 
 void ClientConnection::block(std::shared_ptr<PendingRequest> request)
-{
-    setPendingRequest(request);
-    is_blocked = true;
-}
-
-void ClientConnection::unblock(const std::shared_ptr<PendingRequest>& request)
-{
-    if(pending_request_ != request)
-        return;
-
-    removePendingRequest();
-    is_blocked = false;
-}
-
-void ClientConnection::setPendingRequest(std::shared_ptr<PendingRequest> request)
 {
     if(pending_request_)
         throw std::logic_error("Client aleady has a pending request!");
@@ -142,38 +124,11 @@ void ClientConnection::setPendingRequest(std::shared_ptr<PendingRequest> request
     pending_request_ =request;
 }
 
-bool ClientConnection::hasPendingRequest()
+void ClientConnection::unblock(const std::shared_ptr<PendingRequest>& request)
 {
-    return (pending_request_ != nullptr);
-}
-
-/*
-bool ClientConnection::deadlineExpired()
-{
-    if(!pending_request_ || (!pending_request_->deadline.has_value()) ) 
-        return false;
-
-    if (pending_request_->deadline <= std::chrono::steady_clock::now())
-    {
-        pending_request_->state_ = RequestState::TimedOut;
-        return true;
-    }   
-    return false;
-}
-
-void ClientConnection::expireBlockingRequest()
-{
-    if(!pending_request_)
+    if(pending_request_ != request)
         return;
 
-    if(pending_request_->deadline.has_value() && pending_request_->state_ == RequestState::TimedOut)
-        removePendingRequest();
-}
-*/
-
-
-void ClientConnection::removePendingRequest()
-{
     pending_request_ = nullptr;
 }
 

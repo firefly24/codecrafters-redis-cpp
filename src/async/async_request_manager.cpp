@@ -46,7 +46,6 @@ bool AsyncRequestManager::registerPendingRequest(std::shared_ptr<ClientConnectio
 
     staged_request_->client = client;
 
-    //client->setPendingRequest(staged_request_);
     client->block(staged_request_);
 
     //  added in deadline tracker
@@ -66,13 +65,9 @@ void AsyncRequestManager::notifyResourceAvailable(const std::string &key, const 
     auto it = waiters_.find(key);
 
     if(it == waiters_.end() || it->second.empty())
-    {
         notified_key_.reset();
-    }
     else
-    {
         notified_key_ = {key,key_type};
-    }
 }
 
 bool AsyncRequestManager::hasUnblockableClients()
@@ -120,10 +115,7 @@ void AsyncRequestManager::cancelRequest(const std::shared_ptr<PendingRequest>& r
     request->state_ = RequestState::Cancelled;
 
     if(auto client = request->client.lock())
-    {
-    //    client->removePendingRequest();
         client->unblock(request);
-    }
 }
 
 void AsyncRequestManager::completeRequest(const std::shared_ptr<PendingRequest>& request)
@@ -132,11 +124,9 @@ void AsyncRequestManager::completeRequest(const std::shared_ptr<PendingRequest>&
         return;
 
     request->state_ = RequestState::Completed;
+
     if(auto client = request->client.lock())
-    {
-    //    client->removePendingRequest();
         client->unblock(request);
-    }
 
 }
 
@@ -148,10 +138,7 @@ bool AsyncRequestManager::expireRequest(const std::shared_ptr<PendingRequest>& r
     request->state_ = RequestState::TimedOut;
 
     if(auto client = request->client.lock())
-    {
-    //    client->removePendingRequest();
         client->unblock(request);
-    }
 
     return true;
 }
@@ -162,7 +149,6 @@ std::vector<std::shared_ptr<PendingRequest>> AsyncRequestManager::expireOverdueR
 
     while(auto request = deadline_tracker_.getEarliestDeadline())
     {
-        //if(deadline_tracker_.getCountdownDurationMs(request->deadline.value()) > 0)
         if(!deadline_tracker_.isTimedOut(request->deadline.value()))
             break;
             
