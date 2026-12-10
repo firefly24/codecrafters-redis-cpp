@@ -574,7 +574,7 @@ CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd
     return response;
 }
 
-CommandResult RedisServer::getStreamReadsArray(const std::vector<std::string>& key_entries ,bool is_blocking )
+CommandResult RedisServer::getStreamReadsArray(std::vector<std::string>& key_entries ,bool is_blocking )
 {
     CommandResult response;
     std::size_t num_streams = key_entries.size()/2;
@@ -585,7 +585,7 @@ CommandResult RedisServer::getStreamReadsArray(const std::vector<std::string>& k
     for(int idx = 0;idx < num_streams; idx++)
     {
         const std::string& stream_name = key_entries[idx];
-        const std::string& start_id = key_entries[idx + num_streams];
+        std::string& start_id = key_entries[idx + num_streams];
 
         std::vector<StreamEntry> entries = db_.getStreamEntriesFrom(stream_name, start_id);
 

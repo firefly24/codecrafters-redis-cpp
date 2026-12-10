@@ -237,7 +237,7 @@ std::vector<StreamEntry> Database::getStreamRange(const std::string& stream_name
 
 }
 
-std::vector<StreamEntry> Database::getStreamEntriesFrom(const std::string& stream_name, const std::string& start_from)
+std::vector<StreamEntry> Database::getStreamEntriesFrom(const std::string& stream_name, std::string& start_from)
 {
     if(stream_name.empty()) 
         return {};
@@ -246,6 +246,12 @@ std::vector<StreamEntry> Database::getStreamEntriesFrom(const std::string& strea
 
     if(it == streams.end())
         return {};
+
+    if(start_from == "$")
+    {
+        start_from = it->second.getLastEntryId().toString();
+        return {};
+    }
 
     return it->second.getEntriesAfter(start_from);
 }

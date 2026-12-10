@@ -69,6 +69,6 @@ class Database
     // for streams
     DatabaseError addStreamEntry(const std::string& stream_name,std::string& entry_id,const std::vector<std::string>& kv_pairs);
     std::vector<StreamEntry> getStreamRange(const std::string& stream_name,const std::string& start_id,const std::string& end_id);
-    std::vector<StreamEntry> getStreamEntriesFrom(const std::string& stream_name, const std::string& start_from);
+    std::vector<StreamEntry> getStreamEntriesFrom(const std::string& stream_name, std::string& start_from);
     std::size_t getStreamSize(const std::string& stream_name);
 };

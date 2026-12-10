@@ -6,17 +6,14 @@
 
 void DeadlineScheduler::addDeadline(const std::shared_ptr<PendingRequest>& request)
 {
-    //if(auto request = pending_request.lock())
-    {
-        if( (request->state_ != RequestState::Pending) || (!request->deadline.has_value()) )
-            return; 
+    if( (request->state_ != RequestState::Pending) || (!request->deadline.has_value()) )
+        return; 
 
-        Waiter new_entry;
-        new_entry.deadline = request->deadline.value();
-        new_entry.request = request;
+    Waiter new_entry;
+    new_entry.deadline = request->deadline.value();
+    new_entry.request = request;
 
-        earliest_deadline_.push(new_entry);
-    }
+    earliest_deadline_.push(new_entry);
 }
 
 std::shared_ptr<PendingRequest> DeadlineScheduler::getEarliestDeadline()
