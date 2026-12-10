@@ -76,10 +76,10 @@ std::string RESPEncoder::encodeStreamEntry(const StreamEntry& entry)
     
     std::vector<std::string> elements;
 
-    for(const auto& kv_pair: entry.kvalues)
+    for(const auto& [key,value]: entry.kvalues)
     {   
-        elements.push_back(kv_pair.first);
-        elements.push_back(kv_pair.second);
+        elements.push_back(key);
+        elements.push_back(value);
     }
     
     encoded_entry += encodeMsgArray(elements);

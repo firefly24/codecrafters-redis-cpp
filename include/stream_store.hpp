@@ -83,4 +83,5 @@ public:
     std::vector<StreamEntry> getEntriesAfter(const std::string& start_id);
 
     bool empty() const;
+    std::size_t size() const;
 };

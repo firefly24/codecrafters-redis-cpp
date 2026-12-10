@@ -181,3 +181,8 @@ std::vector<StreamEntry> Stream::getEntriesAfter(const std::string& start_id)
 
     return std::vector<StreamEntry>(start,stream_.end());
 }
+
+ std::size_t Stream::size() const
+ {
+    return stream_.size();
+ }

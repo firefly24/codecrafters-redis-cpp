@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <stdio.h>
 #include <cstdlib>
 #include <netinet/in.h>
@@ -14,11 +15,12 @@
 #include <memory>
 //#include <asio.hpp>
 
+#include "async/pending_request.hpp"
 #include "client_connection.hpp"
 #include "message_types.hpp"
 #include "database_store.hpp"
 #include "client_manager.hpp"
-#include "stream_store.hpp"
+#include "async/async_request_manager.hpp"
 
 #define PORTNO 6379
 
@@ -35,7 +37,8 @@ private:
     struct sockaddr_in client_addr{};
     std::vector<std::shared_ptr<ClientConnection>> clients;
     Database db_;
-    ClientManager manager_;
+    //ClientManager manager_;
+    AsyncRequestManager async_manager_;
 
     CommandResult handleSetKey(const std::vector<std::string>& cmd);
     CommandResult handleGetKey(const std::string& keyname);
@@ -49,27 +52,29 @@ private:
     CommandResult handleStreamRange(const std::vector<std::string>& cmd);
     CommandResult handleStreamReads(const std::vector<std::string>& cmd);
 
+    CommandResult getStreamReadsArray(const std::vector<std::string>& key_entries, bool is_blocking );
+    static std::optional<Deadline> parseDeadline(const std::string& deadline);
+    static std::optional<Deadline> parseDeadlineMs(const std::string& deadline);
+    void serveBlockedClients();
+    bool executeBlockedRequest(std::shared_ptr<PendingRequest>& request);
+
+    void unblockTimedoutClients();
+
+    int generateValidFds(std::vector<pollfd>& poll_fds);
+
+    bool connectNonBlockingClient();
+
+
+
 public:
 
     explicit RedisServer();
 
     bool launchServer();
 
-    bool connectNonBlockingClient();
-
-    int generateValidFds(std::vector<pollfd>& poll_fds);
-
     void runEventLoop();
 
     CommandResult processCommand( const std::vector<std::string>& cmd);
-
-    std::vector<std::string> processCommandComplex(const std::vector<std::string>& cmd);
-
-    void requestWaiterRegistration(const std::string& listname,BlockedClientRef client);
-
-    std::shared_ptr<ClientConnection> getNextWaitingClient(const std::string& listname);
-
-    void wakeBlockedClient(std::string& listname);
 
     ~RedisServer();
 

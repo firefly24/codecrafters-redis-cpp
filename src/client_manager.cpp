@@ -1,6 +1,7 @@
 #include "client_manager.hpp"
 #include "client_connection.hpp"
 
+/*
 void ClientManager::registerWaitingClient(const std::string& listname,BlockedClientRef client)
 {
     if(listname.empty())
@@ -29,3 +30,4 @@ std::shared_ptr<ClientConnection> ClientManager::getNextBlockedRef(const std::st
     }
     return nullptr;
 }
+    */

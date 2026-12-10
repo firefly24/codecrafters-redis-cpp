@@ -1,7 +1,9 @@
+#include <__iterator/reverse_iterator.h>
 #include <climits>
 #include <cstddef>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <poll.h>
 #include <cerrno>
@@ -15,9 +17,12 @@
 #include <cctype>
 
 #include "redis_server.hpp"
+#include "async/async_request_manager.hpp"
+#include "async/pending_request.hpp"
 #include "client_connection.hpp"
 #include "command_types.hpp"
 #include "database_store.hpp"
+#include "key_types.hpp"
 #include "message_types.hpp"
 #include "resp_encoder.hpp"
 #include "stream_store.hpp"
@@ -31,6 +36,28 @@ static const std::unordered_map<DatabaseError,std::string> db_err_msg_ =
     {DatabaseError::STREAM_ENTRY_ID_ZERO, "ERR The ID specified in XADD must be greater than 0-0"},
     {DatabaseError::STREAM_ENTRY_ID_LESSER, "ERR The ID specified in XADD is equal or smaller than the target stream top item"}
 };
+
+std::optional<Deadline> RedisServer::parseDeadline(const std::string& deadline_raw)
+{
+    if(deadline_raw == "0")
+        return std::nullopt;
+
+    double timeout_s = std::stod(deadline_raw);
+    int timeout_ms = static_cast<int>(timeout_s*1000.0);
+
+    return std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+}
+
+std::optional<Deadline> RedisServer::parseDeadlineMs(const std::string& deadline_raw)
+{
+    if(deadline_raw == "0")
+        return std::nullopt;
+
+    int timeout_ms = std::stoi(deadline_raw);
+    //int timeout_ms = static_cast<int>(timeout_s*1000.0);
+
+    return std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+}
 
 RedisServer::RedisServer()
 {
@@ -104,36 +131,21 @@ bool RedisServer::connectNonBlockingClient()
     return true;
 }
 
+
 int RedisServer::generateValidFds(std::vector<pollfd>& poll_fds)
 {
     poll_fds.clear();   
     poll_fds.push_back({server_fd,POLLIN, 0});
 
-    int shortest_timeout = INT_MAX;
-
     // remove invalid/ closed client connections 
     std::erase_if(clients,[](const std::shared_ptr<ClientConnection>& conn){return !conn->isValid();});
     for (const auto& client_connection: clients)
     {
-        short events;
-        if(client_connection->isBlocked())
-        {
-            events = 0;
-        }
-        else
-            events = POLLIN;
-
-        int timeout = client_connection->getTimeoutMs();
-
-        if( timeout != -1)
-        {
-            shortest_timeout = std::min(timeout,shortest_timeout);
-        }
+        short events = (client_connection->isBlocked())?0:POLLIN;
         
         poll_fds.push_back({client_connection->getFd(),events,0});
     }
-
-    return (shortest_timeout==INT_MAX)?-1:shortest_timeout;
+    return poll_fds.size();
 }
 
 void RedisServer::runEventLoop()
@@ -150,7 +162,11 @@ void RedisServer::runEventLoop()
     while(true)
     {
         std::vector<pollfd> poll_fds;
-        int timeout = generateValidFds(poll_fds);
+        int active_requests = generateValidFds(poll_fds);
+
+        unblockTimedoutClients();
+
+        int timeout = async_manager_.earliestClientTimoutMs();
 
         int ready_count = poll(poll_fds.data(), poll_fds.size(), timeout);
         if(ready_count < 0)
@@ -181,19 +197,29 @@ void RedisServer::runEventLoop()
         for(std::size_t i=1; i<poll_fds.size(); i++)
         {
             //std::cerr << "POLLIN: blocked=" << clients[i-1]->isBlocked() << std::endl;
+            /*
             if(clients[i-1]->isBlocked())
             {
-                if(clients[i-1]->getTimeoutMs() == 0)
+                if(clients[i-1]->deadlineExpired())
                 {
+                    clients[i-1]->expireBlockingRequest();
                     clients[i-1]->handleResponse(NULL_RESPONSE);
-                    clients[i-1]->unblock();
                 }
             }
-            else if( (!clients[i-1]->isBlocked()) && (poll_fds[i].revents & POLLIN) )
+            */
+            /*else*/ if( (!clients[i-1]->isBlocked()) && (poll_fds[i].revents & POLLIN) )
             {
                 if(!clients[i-1]->serveRequest())
+                {
                     clients[i-1]->closeConnection();
-
+                }
+                else
+                { 
+                    if (async_manager_.requestPending())
+                        async_manager_.registerPendingRequest(clients[i-1]);
+                    else if (async_manager_.hasUnblockableClients())
+                        serveBlockedClients();
+                }
             }
             if (poll_fds[i].revents & (POLLERR | POLLHUP | POLLNVAL) ) 
                 clients[i-1]->closeConnection();
@@ -285,7 +311,12 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd)
             {
                 response =  handleListPop(cmd[1],true,1);
                 if(response.type == MsgType::DEFER)
+                {
                     response.result = cmd[2];
+
+                    std::optional<Deadline> deadline = parseDeadline(cmd[2]);
+                    async_manager_.createRequest(cmd[1], cmd[0], {}, deadline);
+                }
             }
             break;
         }
@@ -316,6 +347,7 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd)
             if(cmd.size() >= 4)
             {
                 return handleStreamReads(cmd);
+                // TODO create pending request if it is blocking read
             }
         }
         default:
@@ -399,6 +431,7 @@ CommandResult RedisServer::handleListPush(bool front,const std::vector<std::stri
 {
     CommandResult response;
     int list_size = -1;
+    int items_size = 0;
     if ( (cmd.size() >= 3) )
     {
         std::vector<std::string> items(cmd.begin()+2,cmd.end());
@@ -410,11 +443,15 @@ CommandResult RedisServer::handleListPush(bool front,const std::vector<std::stri
         {
             list_size = db_.pushBack(cmd[1], items);
         }
-    }
-    if(list_size != -1)
-    {
-        response.result = std::to_string(list_size);
-        response.type = MsgType::INTEGER;
+
+        if(list_size != -1)
+        {
+            response.result = std::to_string(list_size);
+            response.type = MsgType::INTEGER;
+            //if( list_size == items.size())
+            // Notify on every new push
+            async_manager_.notifyResourceAvailable(cmd[1],KeyType::LIST);
+        }
     }
     return response;
 }
@@ -441,7 +478,9 @@ CommandResult RedisServer::handleListPop(const std::string& listname,bool is_blo
     {
         response.type = MsgType::ARRAY;
         if(is_blocking && (response.result_array.size() == 1) )
+        {
             response.type = MsgType::DEFER;
+        }
     }
     return response;
 }
@@ -471,6 +510,7 @@ CommandResult RedisServer::handleStreamAdd(const std::vector<std::string>& cmd)
         {
             response.result = entry_id;
             response.type = MsgType::BULK;
+            async_manager_.notifyResourceAvailable(stream_name, KeyType::STREAM);
         }
         else 
         {
@@ -505,7 +545,7 @@ CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd
 {
     CommandResult response;
 
-    if( (cmd.size() < 4) && (cmd.size()%2) )
+    if( (cmd.size() < 4) || (cmd.size()%2) )
         return response;
 
     std::string arg1 = cmd[1];
@@ -513,20 +553,53 @@ CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd
     std::transform(arg1.begin(), arg1.end(), arg1.begin(),
                    [](unsigned char ch){return std::toupper(ch);} );
     
-    if( (arg1 != "STREAMS") )
-        return response;
+    int start_idx = 0;
+    int num_streams = 0;
+    int blocking_duration = 0;
+    bool is_blocking = false;
+    if( (arg1 == "STREAMS") )
+    {
+        start_idx = 2;
+    }
+    else if (arg1 == "BLOCK") 
+    {    
+        std::string arg2 = cmd[3];
+        std::transform(arg2.begin(), arg2.end(), arg2.begin(),
+                   [](unsigned char ch){return std::toupper(ch);} );
 
-    int num_streams = (cmd.size()-2)/2;
+        if(arg2 != "STREAMS")
+            return response;
+
+        is_blocking = true;
+        blocking_duration = std::stoi(cmd[2]);
+        start_idx = 4;
+    }
+    else {
+        return response;
+    }
+
+    std::vector<std::string> kv_pairs(cmd.begin()+start_idx, cmd.end());
+
+    response =  getStreamReadsArray(kv_pairs,is_blocking);
+
+    if(response.type == MsgType::DEFER)
+    {
+        async_manager_.createRequest(kv_pairs[0], cmd[0], kv_pairs, RedisServer::parseDeadlineMs(cmd[2]));
+    }
+    return response;
+
+    /*
+    num_streams = (cmd.size()-start_idx)/2;
 
     std::vector<std::vector<StreamEntry>> stream_results;
     stream_results.reserve(num_streams);
 
     response.result += "*" + std::to_string(num_streams)  + "\r\n";
 
-    for(int idx = 2;idx < (num_streams+2); idx++)
+    for(int idx = 0;idx < num_streams; idx++)
     {
-        const std::string& stream_name = cmd[idx];
-        const std::string& start_id = cmd[idx + num_streams];
+        const std::string& stream_name = cmd[idx + start_idx];
+        const std::string& start_id = cmd[start_idx + idx + num_streams];
 
         //std::vector<StreamEntry> entries = db_.getStreamEntriesFrom(stream_name,start_id);
 
@@ -538,25 +611,120 @@ CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd
     response.type = MsgType::RAW;
 
     return response;
+    */
 }
 
-void RedisServer::requestWaiterRegistration(const std::string& listname,BlockedClientRef client)
+CommandResult RedisServer::getStreamReadsArray(const std::vector<std::string>& key_entries ,bool is_blocking )
 {
-    manager_.registerWaitingClient(listname,client);
+    CommandResult response;
+    std::size_t num_streams = key_entries.size()/2;
+
+    std::vector<std::string> stream_results;
+    stream_results.reserve(num_streams);
+
+    //response.result += "*" + std::to_string(num_streams)  + "\r\n";
+
+    for(int idx = 0;idx < num_streams; idx++)
+    {
+        const std::string& stream_name = key_entries[idx];
+        const std::string& start_id = key_entries[idx + num_streams];
+
+        //std::vector<StreamEntry> entries = db_.getStreamEntriesFrom(stream_name,start_id);
+
+        //stream_results.push_back(db_.getStreamEntriesFrom(stream_name,start_id));
+        std::vector<StreamEntry> entries = db_.getStreamEntriesFrom(stream_name, start_id);
+
+        if(entries.empty() && is_blocking)
+        {
+            response.type = MsgType::DEFER;
+            return response;
+        }
+
+        std::string result = "*2\r\n" 
+                            + RESPEncoder::encodeMsg(stream_name,MsgType::BULK) 
+                            + RESPEncoder::encodeStream(entries);
+
+        stream_results.push_back(std::move(result));
+    }
+    response.result = RESPEncoder::encodeRawArray(stream_results);
+    response.type = MsgType::RAW;
+
+    return response;
 }
 
-void RedisServer::wakeBlockedClient(std::string& listname)
+void RedisServer::serveBlockedClients()
 {
-    //std::shared_ptr<ClientConnection> client = getNextWaitingClient(listname);
-    std::shared_ptr<ClientConnection> client = manager_.getNextBlockedRef(listname);
-    
+    std::size_t idx = 0;
+
+    // TODO: valid for BLPOP only for now
+
+    KeyType key_type = async_manager_.getBlockingKeyType();
+
+    if(key_type == KeyType::LIST)
+    {
+        while( auto request = async_manager_.getNextRequest(idx))
+        {
+            if(!executeBlockedRequest(request))
+            {
+                async_manager_.clearResourceNotification();
+                return ;
+            }
+        }
+    }
+    if(key_type == KeyType::STREAM)
+    {
+        while( auto request = async_manager_.getNextRequest(idx))
+            executeBlockedRequest(request);
+    }
+}
+
+
+bool RedisServer::executeBlockedRequest(std::shared_ptr<PendingRequest>& request)
+{
+    auto client = request->client.lock();
     if(!client)
-        return;
+    {
+        async_manager_.cancelRequest(request);
+        return true;
+    }
 
-    CommandResult response = handleListPop(listname, true);
-    client->handleResponse(response);    
-    client->unblock();
+    CommandResult response;
+
+    if( request->cmd == "BLPOP")
+    {
+        response = handleListPop(request->key, true );
+    }
+    else if (request->cmd == "XREAD") 
+    {
+        // TODO: place-holder call for now, handle proper stream reads later
+        response = getStreamReadsArray(request->cmd_args,true);
+    }
+    else {
+        return false;
+    }
+    
+    if(response.type == MsgType::DEFER)
+        return false;
+    
+    async_manager_.completeRequest(request);
+    client->handleResponse(response);
+    return true;
+
 }
+
+void RedisServer::unblockTimedoutClients()
+{
+    auto requests = async_manager_.expireOverdueRequests();
+
+    for(auto& request : requests)
+    {
+        if(auto client = request->client.lock())
+        {
+            client->handleResponse(NULL_RESPONSE);
+        }
+    }
+}
+
 
 RedisServer::~RedisServer()
 {

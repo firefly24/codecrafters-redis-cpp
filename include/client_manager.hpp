@@ -1,14 +1,18 @@
 #pragma once
 
+#include <chrono>
+#include <cstdint>
 #include <string>
 #include <unordered_map>
 #include <queue>
 #include <memory>
+#include <vector>
 
 class ClientConnection;
 
 using BlockedClientRef = std::weak_ptr<ClientConnection>;
 
+/*
 class ClientManager
 {
 
@@ -21,3 +25,4 @@ public:
     std::shared_ptr<ClientConnection> getNextBlockedRef(const std::string& listname);
 
 };
+*/

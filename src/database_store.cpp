@@ -249,3 +249,13 @@ std::vector<StreamEntry> Database::getStreamEntriesFrom(const std::string& strea
 
     return it->second.getEntriesAfter(start_from);
 }
+
+std::size_t Database::getStreamSize(const std::string& stream_name)
+{
+    auto it = streams.find(stream_name);
+
+    if(it == streams.end())
+        return 0;
+    
+    return it->second.size();
+}

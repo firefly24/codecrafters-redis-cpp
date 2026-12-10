@@ -1,10 +1,16 @@
+#include <algorithm>
 #include <cerrno>
 #include <chrono>
+#include <memory>
+#include <stdexcept>
 #include <unistd.h>
 #include <sys/socket.h>
 #include <iostream>
+#include <stdexcept>
 #include "client_connection.hpp"
 
+//#include "async/async_request_manager.hpp"
+#include "async/pending_request.hpp"
 #include "message_types.hpp"
 #include "redis_server.hpp"
 #include "resp_encoder.hpp"
@@ -54,35 +60,15 @@ bool ClientConnection::serveRequest()
 
         if(!handleResponse(response))
             return false;
-
-        if((cmd.size()>=3) && (cmd[0]=="LPUSH" || cmd[0]=="RPUSH"))
-            server_.wakeBlockedClient(cmd[1]);
     }
     return true;
-}
-
-void ClientConnection::deferResponse(const CommandResult& response)
-{
-    //std::cerr << "serveRequest: setting client blocked" << std::endl;
-    auto self = shared_from_this();
-    server_.requestWaiterRegistration(response.result_array[0],self);
-    
-    if(response.result != "0")
-    {
-        double timeout_s = std::stod(response.result);
-        int timeout_ms = static_cast<int>(timeout_s*1000.0);
-        blockWithTimeout(timeout_ms);
-    }
-    else {
-        blockWithTimeout(-1);
-    }
 }
 
 bool ClientConnection::handleResponse(const CommandResult& response)
 {
     if(response.type == MsgType::DEFER)
     {
-        deferResponse(response);
+        //deferResponse(response);
         return true;
     }
     std::string reply = encodeResponse(response);
@@ -119,9 +105,11 @@ bool ClientConnection::sendResponse(const std::string& response)
 
 void ClientConnection::closeConnection()
 {
+    unblock(pending_request_);
     if(client_fd>=0)
         close(client_fd);
     client_fd = -1;
+    pending_request_ = nullptr;
 }
 
 bool ClientConnection::isValid() const
@@ -134,35 +122,62 @@ bool ClientConnection::isBlocked() const
     return is_blocked;
 }
 
-void ClientConnection::blockWithTimeout(int timeout_ms)
+void ClientConnection::block(std::shared_ptr<PendingRequest> request)
 {
-    if(timeout_ms != -1)
-    {
-        block_deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
-    }
+    setPendingRequest(request);
     is_blocked = true;
 }
 
-void ClientConnection::unblock()
+void ClientConnection::unblock(const std::shared_ptr<PendingRequest>& request)
 {
+    if(pending_request_ != request)
+        return;
+
+    removePendingRequest();
     is_blocked = false;
-    block_deadline.reset();
 }
 
-int ClientConnection::getTimeoutMs()
+void ClientConnection::setPendingRequest(std::shared_ptr<PendingRequest> request)
 {
-    // No valid timeout exists
-    if(!block_deadline)
-        return -1;
+    if(pending_request_)
+        throw std::logic_error("Client aleady has a pending request!");
 
-    auto countdown_ms = *block_deadline - std::chrono::steady_clock::now();
+    pending_request_ =request;
+}
 
-    // timeout has already passed 
-    if(countdown_ms <= std::chrono::steady_clock::duration::zero())
-        return 0;
-    
-    // return milliseconds countdown to timeout
-    return static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(countdown_ms).count());
+bool ClientConnection::hasPendingRequest()
+{
+    return (pending_request_ != nullptr);
+}
+
+/*
+bool ClientConnection::deadlineExpired()
+{
+    if(!pending_request_ || (!pending_request_->deadline.has_value()) ) 
+        return false;
+
+    if (pending_request_->deadline <= std::chrono::steady_clock::now())
+    {
+        pending_request_->state_ = RequestState::TimedOut;
+        return true;
+    }   
+    return false;
+}
+
+void ClientConnection::expireBlockingRequest()
+{
+    if(!pending_request_)
+        return;
+
+    if(pending_request_->deadline.has_value() && pending_request_->state_ == RequestState::TimedOut)
+        removePendingRequest();
+}
+*/
+
+
+void ClientConnection::removePendingRequest()
+{
+    pending_request_ = nullptr;
 }
 
 ClientConnection::~ClientConnection()

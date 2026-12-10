@@ -1,14 +1,16 @@
 #pragma once
 
-#include "message_types.hpp"
 #include <optional>
-#include <ratio>
 #include <string>
 #include <memory>
 #include <chrono>
 #include <optional>
 
+#include "message_types.hpp"
+
 class RedisServer;
+
+class PendingRequest;
 
 class ClientConnection : public std::enable_shared_from_this<ClientConnection>
 {
@@ -17,7 +19,11 @@ private:
     int client_fd;
     RedisServer &server_;
     bool is_blocked;
-    std::optional<std::chrono::steady_clock::time_point> block_deadline;
+    std::shared_ptr<PendingRequest> pending_request_;
+
+    void setPendingRequest(std::shared_ptr<PendingRequest> request);
+    bool hasPendingRequest();
+    void removePendingRequest();
 public: 
     
     explicit ClientConnection(int fd, RedisServer& server);
@@ -25,7 +31,6 @@ public:
     bool serveRequest();
     bool handleResponse(const CommandResult& response);
 
-    void deferResponse(const CommandResult& response);
     std::string encodeResponse(const CommandResult&);
     bool sendResponse(const std::string& response);
 
@@ -35,13 +40,15 @@ public:
 
     bool isBlocked() const;
 
-    void unblock();
-
-    void blockWithTimeout(int timeout_ms = -1);
-
-    int getTimeoutMs();
-
     int getFd() const;
+
+    void block(std::shared_ptr<PendingRequest> request);
+    void unblock(const std::shared_ptr<PendingRequest>& request);
+
+    //bool deadlineExpired();
+
+    //void expireBlockingRequest();
+
     ~ClientConnection();
 
     // disable copy
