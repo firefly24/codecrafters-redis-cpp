@@ -29,14 +29,7 @@ private:
 
 public:
 
-    /*bool registerPendingRequest(std::shared_ptr<ClientConnection> client,
-                                const std::string& key,
-                                const std::string& cmd,
-                                const std::vector<std::string>& cmd_args,
-                                std::optional<Deadline> deadline);
-    */
-
-    void createRequest( const std::string& key,
+   void createRequest( const std::string& key,
                         const std::string& cmd,
                         const std::vector<std::string>& cmd_args,
                         std::optional<Deadline> deadline);
@@ -58,7 +51,7 @@ public:
     const KeyType getBlockingKeyType() const;
 
     void clearResourceNotification();
-    
+
     std::vector<std::shared_ptr<PendingRequest>> expireOverdueRequests();
 
     bool requestPending();

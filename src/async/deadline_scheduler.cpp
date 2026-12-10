@@ -33,17 +33,18 @@ std::shared_ptr<PendingRequest> DeadlineScheduler::getEarliestDeadline()
     return nullptr;
 }
 
+bool DeadlineScheduler::isTimedOut(const Deadline& deadline)
+{
+    return (deadline <= std::chrono::steady_clock::now());
+}
 
 int DeadlineScheduler::getCountdownDurationMs(const Deadline& deadline)
 {
+    if(isTimedOut(deadline))
+        return 0;
+
     auto countdown_ms = deadline - std::chrono::steady_clock::now();
 
-    // timeout has already passed 
-    if(countdown_ms <= std::chrono::steady_clock::duration::zero())
-    {
-        return 0;
-    }
-    
     // return milliseconds countdown to timeout
     return static_cast<int>(std::chrono::ceil<std::chrono::milliseconds>(countdown_ms).count());
 }

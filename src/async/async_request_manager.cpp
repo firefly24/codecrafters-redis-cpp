@@ -2,8 +2,7 @@
 #include "async/pending_request.hpp"
 #include "client_connection.hpp"
 #include "key_types.hpp"
-#include <algorithm>
-#include <chrono>
+
 #include <memory>
 #include <optional>
 #include <vector>
@@ -163,7 +162,8 @@ std::vector<std::shared_ptr<PendingRequest>> AsyncRequestManager::expireOverdueR
 
     while(auto request = deadline_tracker_.getEarliestDeadline())
     {
-        if(deadline_tracker_.getCountdownDurationMs(request->deadline.value()) > 0)
+        //if(deadline_tracker_.getCountdownDurationMs(request->deadline.value()) > 0)
+        if(!deadline_tracker_.isTimedOut(request->deadline.value()))
             break;
             
         if(expireRequest(request))

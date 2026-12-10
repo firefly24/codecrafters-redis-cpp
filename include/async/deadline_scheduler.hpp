@@ -26,16 +26,13 @@ private:
 
     std::priority_queue<Waiter, std::vector<Waiter>, LargerDeadline> earliest_deadline_;
 
+    static int getCountdownDurationMs(const Deadline& deadline);
+
 public:
     void addDeadline(const std::shared_ptr<PendingRequest>& request);
     std::shared_ptr<PendingRequest> getEarliestDeadline();
 
-    static int getCountdownDurationMs(const Deadline& deadline);
+    static bool isTimedOut(const Deadline& deadline);
 
     int getNextTimeoutMs();
-
-    //bool isTimedOut
-
-    //bool expireRequest(std::shared_ptr<PendingRequest>& request);
-
 };
