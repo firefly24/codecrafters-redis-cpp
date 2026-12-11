@@ -59,7 +59,7 @@ private:
     CommandResult handleStartMulti(ClientConnection& client);
     CommandResult handleMultiExec(ClientConnection& client);
     CommandResult handleDiscard(ClientConnection& client);
-    CommandResult handleWatch(const std::string& keyname, ClientConnection& client);
+    CommandResult handleWatch(const std::string& keyname /*, ClientConnection& client*/);
 
     CommandResult getStreamReadsArray(std::vector<std::string>& key_entries, bool is_blocking );
     static std::optional<Deadline> parseDeadline(const std::string& deadline);

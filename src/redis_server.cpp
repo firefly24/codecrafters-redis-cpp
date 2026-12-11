@@ -389,7 +389,7 @@ CommandResult RedisServer::executeCommand(const std::vector<std::string>& cmd,Cl
         case Command::WATCH:
         {
             if(cmd.size() == 2)
-                return handleWatch(cmd[1],client);
+                return handleWatch(cmd[1]/*,client*/);
         }
         default:
         {
@@ -796,7 +796,7 @@ CommandResult RedisServer::handleDiscard(ClientConnection& client)
     return response;
 }
 
-CommandResult handleWatch(const std::string& keyname, ClientConnection& client)
+CommandResult RedisServer::handleWatch(const std::string& keyname/*, ClientConnection& client*/)
 {
     CommandResult response;
 
