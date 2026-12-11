@@ -409,71 +409,56 @@ CommandResult RedisServer::handleGetKey(const std::string& keyname)
 
 CommandResult RedisServer::handleSetKey(const std::vector<std::string>& cmd)
 {
-    CommandResult response;
+    //CommandResult response;
 
     if(cmd.size() >=3)
     {
         if(cmd.size() == 3)
         {
             db_.setValue(cmd[1],cmd[2]); 
-            return simpleResponseMsg("OK");
+            //return simpleResponseMsg("OK");
         }
         else if(cmd.size() == 5)
         {
             int duration  = std::stoi(cmd[4]);
 
-            response.result = "OK";
-            response.type =  MsgType::SIMPLE;
+            //response.result = "OK";
+            //response.type =  MsgType::SIMPLE;
+
             if(cmd[3] == "EX")
-            {
                 db_.setValue(cmd[1],cmd[2],duration,ExpiryTimeUnit::SECONDS);
-            }
             else if(cmd[3] == "PX")
-            {
                 db_.setValue(cmd[1], cmd[2], duration,ExpiryTimeUnit::MILLISECONDS);
-            }
-            else {
+            else
                 return invalidResponseMsg();
-                //response.result = "";
-                //response.type = MsgType::INVALID;
-            }
         }
+        return simpleResponseMsg("OK");
     }
-    return response;
+    return invalidResponseMsg();
+    //return response;
 }
 
 CommandResult RedisServer::handleKeyIncrement(const std::string& keyname)
 {
-    //CommandResult response; 
     std::string result;
 
     DatabaseError error_code = db_.incrementValue(keyname, result);
 
     if(error_code == DatabaseError::NONE)
         return integerTypeResponseMsg(result);
-    //    response.type = MsgType::INTEGER;
     else
-    {
         return errorResponseMsg(db_err_msg_.at(error_code));
-    }
-    //return response;
 }
 
 CommandResult RedisServer::handleListLength(const std::string& listname)
 {
-    //CommandResult response;
-
     std::size_t list_size = db_.getListSize(listname);
 
     return integerTypeResponseMsg(std::to_string(list_size));
-    //response.result = std::to_string(list_size);
-    //response.type = MsgType::INTEGER;
-    //return response;
 }
 
 CommandResult RedisServer::handleListPush(bool front,const std::vector<std::string>& cmd)
 {
-    //CommandResult response;
     int list_size = -1;
     int items_size = 0;
     if ( (cmd.size() >= 3) )
@@ -487,18 +472,12 @@ CommandResult RedisServer::handleListPush(bool front,const std::vector<std::stri
 
         if(list_size != -1)
         {
-            //response.result = std::to_string(list_size);
-            //response.type = MsgType::INTEGER;
-            //response = integerTypeResponseMsg(std::to_string(list_size));
-
-            // Notify on every new push
             async_manager_.notifyResourceAvailable(cmd[1],KeyType::LIST);
 
             return integerTypeResponseMsg(std::to_string(list_size));
         }
     }
     return invalidResponseMsg();
-    //return response;
 }
 
 CommandResult RedisServer::handleListPop(const std::string& listname,bool is_blocking,int array_count)
@@ -578,7 +557,6 @@ CommandResult RedisServer::handleStreamRange(const std::vector<std::string>& cmd
 
     std::vector<StreamEntry> entries = db_.getStreamRange(stream_name, start_id, end_id);
 
-    // TODO: convert result into CommandResult response
     response.result = RESPEncoder::encodeStream(entries);
     response.type = MsgType::RAW;
 
@@ -738,13 +716,14 @@ void RedisServer::unblockTimedoutClients()
 
 CommandResult RedisServer::handleStartMulti(ClientConnection& client)
 {
-    CommandResult response;
+    //CommandResult response;
     if(!client.isTransactionMode())
     {
         client.createTransaction();
         return simpleResponseMsg("OK");
     }
-    return response;
+    return invalidResponseMsg();
+    //return response;
     
 }
 
