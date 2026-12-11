@@ -23,8 +23,6 @@ private:
 
     DeadlineScheduler deadline_tracker_;
 
-    std::shared_ptr<PendingRequest> staged_request_;
-
     std::optional<std::pair<std::string,KeyType>> notified_key_;
 
 public:
@@ -34,8 +32,6 @@ public:
                         const std::string& cmd,
                         const std::vector<std::string>& cmd_args,
                         std::optional<Deadline> deadline);
-
-    bool registerPendingRequest(std::shared_ptr<ClientConnection> client);
 
     void notifyResourceAvailable(const std::string& key,const KeyType& key_type);
 
@@ -54,8 +50,6 @@ public:
     void clearResourceNotification();
 
     std::vector<std::shared_ptr<PendingRequest>> expireOverdueRequests();
-
-    bool requestPending();
 
     int earliestClientTimoutMs();
 };

@@ -32,43 +32,12 @@ void AsyncRequestManager::createRequest(std::shared_ptr<ClientConnection> client
     request->cmd_args = cmd_args;
     request->client = client;
 
-    //staged_request_ = request;
-
     waiters_[request->key].push_back(request);
 
     client->block(request);
 
     //  added in deadline tracker
     deadline_tracker_.addDeadline(request);
-}
-
-/*
-bool AsyncRequestManager::registerPendingRequest(std::shared_ptr<ClientConnection> client)
-{
-    if(!staged_request_ || !client || (client->isBlocked()) || (staged_request_->key.empty())
-        || staged_request_->state_ != RequestState::Pending )
-    {
-        staged_request_.reset();
-        return false;
-    }
-
-    waiters_[staged_request_->key].push_back(staged_request_);
-
-    staged_request_->client = client;
-
-    client->block(staged_request_);
-
-    //  added in deadline tracker
-    deadline_tracker_.addDeadline(staged_request_);
-
-    staged_request_.reset();
-    return true;
-}
-*/
-
-bool AsyncRequestManager::requestPending()
-{
-    return (staged_request_ != nullptr);
 }
 
 void AsyncRequestManager::notifyResourceAvailable(const std::string &key, const KeyType& key_type)

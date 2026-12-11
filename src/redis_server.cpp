@@ -204,9 +204,7 @@ void RedisServer::runEventLoop()
                 }
                 else
                 { 
-                    //if (async_manager_.requestPending())
-                    //    async_manager_.registerPendingRequest(clients[i-1]);
-                    /*else*/ if (async_manager_.hasUnblockableClients())
+                    if (async_manager_.hasUnblockableClients())
                         serveBlockedClients();
                 }
             }
