@@ -226,7 +226,7 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd,C
 
     Command command = toCommand(cmd[0]);
 
-    if(client.isTransactionMode() && (command != Command::EXEC) )
+    if(client.isTransactionMode() && (command != Command::EXEC) && (command != Command::DISCARD) )
     {
         client.queueCommand(cmd);
         response.result = "QUEUED";
