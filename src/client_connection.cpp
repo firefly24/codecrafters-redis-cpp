@@ -52,7 +52,7 @@ bool ClientConnection::serveRequest()
         // TODO: incomplete send/receive not supported yet
         std::vector<std::string> cmd = RESPParser::parse(std::string{buffer,(std::size_t)received});
 
-        CommandResult response = server_.processCommand(cmd);
+        CommandResult response = server_.processCommand(cmd,*this);
 
         if(!handleResponse(response))
             return false;
@@ -130,6 +130,46 @@ void ClientConnection::unblock(const std::shared_ptr<PendingRequest>& request)
         return;
 
     pending_request_ = nullptr;
+}
+
+// Transaction Mode management
+void ClientConnection::createTransaction()
+{
+    // TODO: for now assume it is not already in multi mode
+    queued_cmds_ = {};
+}
+
+bool ClientConnection::queueCommand(CommandString& cmd)
+{
+    if(!isTransactionMode())
+        return false;
+
+    queued_cmds_->push(cmd);
+    return true;
+}
+
+void ClientConnection::execTransaction()
+{
+    // TODO execute transactions 
+    if(!isTransactionMode())
+        return;
+
+    std::vector<CommandResult> responses;
+    responses.reserve(queued_cmds_->size());
+
+    auto& commands = *queued_cmds_;
+    
+    while(!commands.empty())
+    {
+        responses.push_back(server_.processCommand(commands.front(), *this));
+        commands.pop();
+    }
+    // TODO: encode results array and send response
+}
+
+bool ClientConnection::isTransactionMode() const
+{
+    return queued_cmds_.has_value();
 }
 
 ClientConnection::~ClientConnection()

@@ -214,7 +214,7 @@ void RedisServer::runEventLoop()
     }
 }
 
-CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd)
+CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd,ClientConnection& client)
 {
     CommandResult response;
 
@@ -345,7 +345,11 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd)
         }
         case Command::MULTI:
         {
-            return handleStartCmdQueue();
+            return handleStartMulti(client);
+        }
+        case Command::EXEC:
+        {
+            return handleMultiExec(client);
         }
         default:
         {
@@ -705,11 +709,28 @@ void RedisServer::unblockTimedoutClients()
     }
 }
 
-CommandResult RedisServer::handleStartCmdQueue()
+CommandResult RedisServer::handleStartMulti(ClientConnection& client)
 {
+    client.createTransaction();
     CommandResult response;
     response.type = MsgType::SIMPLE;
     response.result = "OK";
+    return response;
+}
+
+CommandResult RedisServer::handleMultiExec(ClientConnection& client)
+{
+    CommandResult response;
+    
+    if(client.isTransactionMode())
+    {
+
+    }
+    else 
+    {
+        response.type = MsgType::ERROR;
+        response.result = "ERR EXEC without MULTI";
+    }
     return response;
 }
 

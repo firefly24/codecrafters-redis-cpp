@@ -1,9 +1,14 @@
 #pragma once
 
+#include <queue>
 #include <string>
 #include <memory>
+#include <vector>
+#include <optional>
 
 #include "message_types.hpp"
+
+using CommandString = std::vector<std::string>;
 
 class RedisServer;
 
@@ -16,6 +21,7 @@ private:
     int client_fd;
     RedisServer &server_;
     std::shared_ptr<PendingRequest> pending_request_;
+    std::optional<std::queue<CommandString>> queued_cmds_;
 
 public: 
     
@@ -35,8 +41,15 @@ public:
 
     int getFd() const;
 
+    // For blocking commands management
     void block(std::shared_ptr<PendingRequest> request);
     void unblock(const std::shared_ptr<PendingRequest>& request);
+ 
+    // Transaction Mode management
+    void createTransaction();
+    bool queueCommand(CommandString& cmd);
+    void execTransaction();
+    bool isTransactionMode() const;
 
     ~ClientConnection();
 
