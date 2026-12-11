@@ -747,7 +747,7 @@ void RedisServer::unblockTimedoutClients()
 CommandResult RedisServer::handleStartMulti(ClientConnection& client)
 {
     CommandResult response;
-    if(client.isTransactionMode())
+    if(!client.isTransactionMode())
     {
         client.createTransaction();
         response.type = MsgType::SIMPLE;
