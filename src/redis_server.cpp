@@ -409,21 +409,15 @@ CommandResult RedisServer::handleGetKey(const std::string& keyname)
 
 CommandResult RedisServer::handleSetKey(const std::vector<std::string>& cmd)
 {
-    //CommandResult response;
-
     if(cmd.size() >=3)
     {
         if(cmd.size() == 3)
         {
             db_.setValue(cmd[1],cmd[2]); 
-            //return simpleResponseMsg("OK");
         }
         else if(cmd.size() == 5)
         {
             int duration  = std::stoi(cmd[4]);
-
-            //response.result = "OK";
-            //response.type =  MsgType::SIMPLE;
 
             if(cmd[3] == "EX")
                 db_.setValue(cmd[1],cmd[2],duration,ExpiryTimeUnit::SECONDS);
@@ -435,7 +429,6 @@ CommandResult RedisServer::handleSetKey(const std::vector<std::string>& cmd)
         return simpleResponseMsg("OK");
     }
     return invalidResponseMsg();
-    //return response;
 }
 
 CommandResult RedisServer::handleKeyIncrement(const std::string& keyname)
@@ -604,7 +597,8 @@ CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd
 
     response =  getStreamReadsArray(kv_pairs,is_blocking);
 
-    if(response.type == MsgType::DEFER)
+    //if(response.type == MsgType::DEFER)
+    if(response.isDeferred())
     {
         async_manager_.registerNewRequest(client,kv_pairs[0], cmd[0], kv_pairs, RedisServer::parseDeadlineMs(cmd[2]));
     }
@@ -692,7 +686,8 @@ bool RedisServer::executeBlockedRequest(std::shared_ptr<PendingRequest>& request
         return false;
     }
     
-    if(response.type == MsgType::DEFER)
+    //if(response.type == MsgType::DEFER)
+    if(response.isDeferred())
         return false;
     
     async_manager_.completeRequest(request);
@@ -716,15 +711,12 @@ void RedisServer::unblockTimedoutClients()
 
 CommandResult RedisServer::handleStartMulti(ClientConnection& client)
 {
-    //CommandResult response;
     if(!client.isTransactionMode())
     {
         client.createTransaction();
         return simpleResponseMsg("OK");
     }
     return invalidResponseMsg();
-    //return response;
-    
 }
 
 CommandResult RedisServer::handleMultiExec(ClientConnection& client)
@@ -741,7 +733,8 @@ CommandResult RedisServer::handleMultiExec(ClientConnection& client)
         {
             CommandResult cmd_response = executeCommand(commands.front(),client);
             
-            if(cmd_response.type != MsgType::DEFER)
+            //if(cmd_response.type != MsgType::DEFER)
+            if( !cmd_response.isDeferred() )
                 encoded_responses.push_back(RESPEncoder::encodeResponse(cmd_response));
             commands.pop();
         }

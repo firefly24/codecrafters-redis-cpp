@@ -28,6 +28,10 @@ struct CommandResult
     {}
     CommandResult(MsgType msg_type, std::string result_str): type(msg_type), result(result_str)
     {}
+
+    bool isDeferred() const{
+        return type == MsgType::DEFER;
+    }
 };
 
 const static CommandResult NULL_RESPONSE(MsgType::NULL_ARRAY);
