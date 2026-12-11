@@ -151,32 +151,12 @@ bool ClientConnection::queueCommand(const CommandString& cmd)
 
 std::queue<CommandString> ClientConnection::getTransactionQueue()
 {
-    // TODO execute transactions 
     if(!isTransactionMode())
         return {};
 
-    //std::vector<CommandResult> responses;
-    //responses.reserve(queued_cmds_->size());
-
     auto commands = std::move(*queued_cmds_);
     queued_cmds_.reset();
-    
-    /*
-    while(!commands.empty())
-    {
-        responses.push_back(server_.executeCommand(commands.front(), *this));
-        commands.pop();
-    }
 
-    std::vector<std::string> results;
-    for(auto& response: responses)
-    {
-        if(response.type != MsgType::DEFER)
-            results.push_back(encodeResponse(response));
-    }
-    // TODO: encode results array and send response
-    return results
-    */
     return commands;
 }
 

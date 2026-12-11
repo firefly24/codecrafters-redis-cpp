@@ -746,11 +746,15 @@ void RedisServer::unblockTimedoutClients()
 
 CommandResult RedisServer::handleStartMulti(ClientConnection& client)
 {
-    client.createTransaction();
     CommandResult response;
-    response.type = MsgType::SIMPLE;
-    response.result = "OK";
+    if(client.isTransactionMode())
+    {
+        client.createTransaction();
+        response.type = MsgType::SIMPLE;
+        response.result = "OK";
+    }
     return response;
+    
 }
 
 CommandResult RedisServer::handleMultiExec(ClientConnection& client)
@@ -759,20 +763,16 @@ CommandResult RedisServer::handleMultiExec(ClientConnection& client)
     
     if(client.isTransactionMode())
     {
-        std::vector<CommandResult> responses ;
         std::vector<std::string> encoded_responses;
-
         std::queue<CommandString> commands = client.getTransactionQueue();
 
-        responses.reserve(commands.size());
         encoded_responses.reserve(commands.size());
-
         while(!commands.empty())
         {
-            CommandResult response = executeCommand(commands.front(),client);
+            CommandResult cmd_response = executeCommand(commands.front(),client);
             
-            if(response.type != MsgType::DEFER)
-                encoded_responses.push_back(RESPEncoder::encodeResponse(response));
+            if(cmd_response.type != MsgType::DEFER)
+                encoded_responses.push_back(RESPEncoder::encodeResponse(cmd_response));
             commands.pop();
         }
 
