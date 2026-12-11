@@ -765,6 +765,7 @@ CommandResult RedisServer::handleDiscard(ClientConnection& client)
         response.result = "ERR DISCARD without MULTI";
         response.type = MsgType::ERROR;
     }
+    return response;
 }
 
 RedisServer::~RedisServer()
