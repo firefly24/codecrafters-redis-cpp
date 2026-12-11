@@ -33,7 +33,7 @@ static const std::unordered_map<DatabaseError,std::string> db_err_msg_ =
     {DatabaseError::INVALID_KEY, ""},
     {DatabaseError::STREAM_ENTRY_ID_ZERO, "ERR The ID specified in XADD must be greater than 0-0"},
     {DatabaseError::STREAM_ENTRY_ID_LESSER, "ERR The ID specified in XADD is equal or smaller than the target stream top item"},
-    {DatabaseError::NON_NUMERIC_INCREMENT, "ERR value is not an integer or out of range"}
+    {DatabaseError::INVALID_INTEGER, "ERR value is not an integer or out of range"}
 };
 
 std::optional<Deadline> RedisServer::parseDeadline(const std::string& deadline_raw)
@@ -342,6 +342,10 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd)
             {
                 return handleKeyIncrement(cmd[1]);
             }
+        }
+        case Command::MULTI:
+        {
+            handleStartCmdQueue();
         }
         default:
         {
@@ -701,6 +705,13 @@ void RedisServer::unblockTimedoutClients()
     }
 }
 
+CommandResult RedisServer::handleStartCmdQueue()
+{
+    CommandResult response;
+    response.type = MsgType::SIMPLE;
+    response.result = "OK";
+    return response;
+}
 
 RedisServer::~RedisServer()
 {

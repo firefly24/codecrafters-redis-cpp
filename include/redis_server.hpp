@@ -55,6 +55,7 @@ private:
     CommandResult handleStreamAdd(const std::vector<std::string>& cmd);
     CommandResult handleStreamRange(const std::vector<std::string>& cmd);
     CommandResult handleStreamReads(const std::vector<std::string>& cmd);
+    CommandResult handleStartCmdQueue();
 
     CommandResult getStreamReadsArray(std::vector<std::string>& key_entries, bool is_blocking );
     static std::optional<Deadline> parseDeadline(const std::string& deadline);

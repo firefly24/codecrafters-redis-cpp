@@ -100,7 +100,7 @@ DatabaseError Database::incrementValue(const std::string& key, std::string& upda
             || ptr != old_value.data() + old_value.size() 
             || (current_value == std::numeric_limits<std::uint64_t>::max()) )
         {
-            return DatabaseError::NON_NUMERIC_INCREMENT;
+            return DatabaseError::INVALID_INTEGER;
         }
     }
     updated_value = std::to_string(current_value + 1);

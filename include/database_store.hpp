@@ -23,7 +23,7 @@ enum class DatabaseError{
     INVALID_ARGS,
     STREAM_ENTRY_ID_ZERO,
     STREAM_ENTRY_ID_LESSER,
-    NON_NUMERIC_INCREMENT
+    INVALID_INTEGER,
 };
 
 template <typename ValueType>
