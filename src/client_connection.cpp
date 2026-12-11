@@ -66,10 +66,11 @@ bool ClientConnection::handleResponse(const CommandResult& response)
     if(response.type == MsgType::DEFER)
         return true;
 
-    std::string reply = encodeResponse(response);
+    std::string reply = RESPEncoder::encodeResponse(response);
     return sendResponse(reply);
 }
 
+/*
 std::string ClientConnection::encodeResponse(const CommandResult& response)
 {
     if(response.type == MsgType::ARRAY)
@@ -85,6 +86,7 @@ std::string ClientConnection::encodeResponse(const CommandResult& response)
         return RESPEncoder::encodeMsg(response.result, response.type);
     }
 }
+*/
 
 bool ClientConnection::sendResponse(const std::string& response)
 {

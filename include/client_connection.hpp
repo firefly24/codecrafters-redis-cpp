@@ -30,7 +30,7 @@ public:
     bool serveRequest();
     bool handleResponse(const CommandResult& response);
 
-    std::string encodeResponse(const CommandResult&);
+    //std::string encodeResponse(const CommandResult&);
     bool sendResponse(const std::string& response);
 
     void closeConnection();
