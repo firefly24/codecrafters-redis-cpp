@@ -139,7 +139,7 @@ void ClientConnection::createTransaction()
     queued_cmds_.emplace();
 }
 
-bool ClientConnection::queueCommand(CommandString& cmd)
+bool ClientConnection::queueCommand(const CommandString& cmd)
 {
     if(!isTransactionMode())
         return false;
@@ -155,7 +155,7 @@ std::vector<CommandResult> ClientConnection::execTransaction()
         return {};
 
     std::vector<CommandResult> responses;
-    //responses.reserve(queued_cmds_->size());
+    responses.reserve(queued_cmds_->size());
 
     auto commands = std::move(*queued_cmds_);
     queued_cmds_.reset();
