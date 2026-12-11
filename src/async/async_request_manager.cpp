@@ -13,7 +13,8 @@ RequestId AsyncRequestManager::getNextRequestId()
     return ++last_request_id_;
 }
 
-void AsyncRequestManager::createRequest( const std::string& key,
+void AsyncRequestManager::createRequest(std::shared_ptr<ClientConnection> client,
+                        const std::string& key,
                         const std::string& cmd,
                         const std::vector<std::string>& cmd_args,
                         std::optional<Deadline> deadline)
@@ -29,10 +30,19 @@ void AsyncRequestManager::createRequest( const std::string& key,
     request->key = key;
 
     request->cmd_args = cmd_args;
+    request->client = client;
 
-    staged_request_ = request;
+    //staged_request_ = request;
+
+    waiters_[request->key].push_back(request);
+
+    client->block(request);
+
+    //  added in deadline tracker
+    deadline_tracker_.addDeadline(request);
 }
 
+/*
 bool AsyncRequestManager::registerPendingRequest(std::shared_ptr<ClientConnection> client)
 {
     if(!staged_request_ || !client || (client->isBlocked()) || (staged_request_->key.empty())
@@ -54,6 +64,7 @@ bool AsyncRequestManager::registerPendingRequest(std::shared_ptr<ClientConnectio
     staged_request_.reset();
     return true;
 }
+*/
 
 bool AsyncRequestManager::requestPending()
 {

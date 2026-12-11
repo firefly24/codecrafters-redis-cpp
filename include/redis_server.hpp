@@ -54,7 +54,7 @@ private:
 
     CommandResult handleStreamAdd(const std::vector<std::string>& cmd);
     CommandResult handleStreamRange(const std::vector<std::string>& cmd);
-    CommandResult handleStreamReads(const std::vector<std::string>& cmd);
+    CommandResult handleStreamReads(const std::vector<std::string>& cmd,std::shared_ptr<ClientConnection> client);
 
     CommandResult handleStartMulti(ClientConnection& client);
     CommandResult handleMultiExec(ClientConnection& client);

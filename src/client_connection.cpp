@@ -70,24 +70,6 @@ bool ClientConnection::handleResponse(const CommandResult& response)
     return sendResponse(reply);
 }
 
-/*
-std::string ClientConnection::encodeResponse(const CommandResult& response)
-{
-    if(response.type == MsgType::ARRAY)
-    {
-        return RESPEncoder::encodeMsgArray(response.result_array);
-    }
-    if(response.type == MsgType::RAW)
-    {
-        return response.result;
-    }
-    else 
-    {
-        return RESPEncoder::encodeMsg(response.result, response.type);
-    }
-}
-*/
-
 bool ClientConnection::sendResponse(const std::string& response)
 {
     ssize_t sent = send(client_fd,response.data(), response.size(), 0);
@@ -117,6 +99,11 @@ bool ClientConnection::isValid() const
 bool ClientConnection::isBlocked() const
 {
     return (pending_request_ != nullptr);
+}
+
+std::shared_ptr<ClientConnection> ClientConnection::getClientSharedRef()
+{
+    return shared_from_this();
 }
 
 void ClientConnection::block(std::shared_ptr<PendingRequest> request)

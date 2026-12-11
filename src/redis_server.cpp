@@ -204,9 +204,9 @@ void RedisServer::runEventLoop()
                 }
                 else
                 { 
-                    if (async_manager_.requestPending())
-                        async_manager_.registerPendingRequest(clients[i-1]);
-                    else if (async_manager_.hasUnblockableClients())
+                    //if (async_manager_.requestPending())
+                    //    async_manager_.registerPendingRequest(clients[i-1]);
+                    /*else*/ if (async_manager_.hasUnblockableClients())
                         serveBlockedClients();
                 }
             }
@@ -328,7 +328,7 @@ CommandResult RedisServer::executeCommand(const std::vector<std::string>& cmd,Cl
                     response.result = cmd[2];
 
                     std::optional<Deadline> deadline = parseDeadline(cmd[2]);
-                    async_manager_.createRequest(cmd[1], cmd[0], {}, deadline);
+                    async_manager_.createRequest(client.getClientSharedRef(),cmd[1], cmd[0], {}, deadline);
                 }
             }
             break;
@@ -359,7 +359,7 @@ CommandResult RedisServer::executeCommand(const std::vector<std::string>& cmd,Cl
         {
             if(cmd.size() >= 4)
             {
-                return handleStreamReads(cmd);
+                return handleStreamReads(cmd,client.shared_from_this());
             }
         }
         case Command::INCR:
@@ -593,7 +593,7 @@ CommandResult RedisServer::handleStreamRange(const std::vector<std::string>& cmd
     return response;
 }
 
-CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd)
+CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd,std::shared_ptr<ClientConnection> client)
 {
     CommandResult response;
 
@@ -636,7 +636,7 @@ CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd
 
     if(response.type == MsgType::DEFER)
     {
-        async_manager_.createRequest(kv_pairs[0], cmd[0], kv_pairs, RedisServer::parseDeadlineMs(cmd[2]));
+        async_manager_.createRequest(client,kv_pairs[0], cmd[0], kv_pairs, RedisServer::parseDeadlineMs(cmd[2]));
     }
     return response;
 }

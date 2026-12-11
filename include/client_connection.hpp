@@ -23,15 +23,14 @@ private:
     std::shared_ptr<PendingRequest> pending_request_;
     std::optional<std::queue<CommandString>> queued_cmds_;
 
+    bool sendResponse(const std::string& response);
+
 public: 
     
     explicit ClientConnection(int fd, RedisServer& server);
 
     bool serveRequest();
     bool handleResponse(const CommandResult& response);
-
-    //std::string encodeResponse(const CommandResult&);
-    bool sendResponse(const std::string& response);
 
     void closeConnection();
 
@@ -44,6 +43,7 @@ public:
     // For blocking commands management
     void block(std::shared_ptr<PendingRequest> request);
     void unblock(const std::shared_ptr<PendingRequest>& request);
+    std::shared_ptr<ClientConnection> getClientSharedRef();
  
     // Transaction Mode management
     void createTransaction();
