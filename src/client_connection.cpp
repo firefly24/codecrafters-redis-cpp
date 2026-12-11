@@ -5,6 +5,7 @@
 #include <sys/socket.h>
 #include <iostream>
 #include <stdexcept>
+#include <vector>
 
 #include "client_connection.hpp"
 #include "async/pending_request.hpp"
@@ -148,7 +149,7 @@ bool ClientConnection::queueCommand(const CommandString& cmd)
     return true;
 }
 
-std::vector<CommandResult> ClientConnection::execTransaction()
+std::vector<std::string> ClientConnection::execTransaction()
 {
     // TODO execute transactions 
     if(!isTransactionMode())
@@ -166,8 +167,14 @@ std::vector<CommandResult> ClientConnection::execTransaction()
         commands.pop();
     }
 
-    return responses;
+    std::vector<std::string> results;
+    for(auto& response: responses)
+    {
+        if(response.type != MsgType::DEFER)
+            results.push_back(encodeResponse(response));
+    }
     // TODO: encode results array and send response
+    return results;
 }
 
 bool ClientConnection::isTransactionMode() const

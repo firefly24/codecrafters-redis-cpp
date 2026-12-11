@@ -48,7 +48,7 @@ public:
     // Transaction Mode management
     void createTransaction();
     bool queueCommand(const CommandString& cmd);
-    std::vector<CommandResult> execTransaction();
+    std::vector<std::string> execTransaction();
     bool isTransactionMode() const;
 
     ~ClientConnection();
