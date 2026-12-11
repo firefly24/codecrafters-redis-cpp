@@ -149,21 +149,22 @@ bool ClientConnection::queueCommand(const CommandString& cmd)
     return true;
 }
 
-std::vector<std::string> ClientConnection::execTransaction()
+std::queue<CommandString> ClientConnection::getTransactionQueue()
 {
     // TODO execute transactions 
     if(!isTransactionMode())
         return {};
 
-    std::vector<CommandResult> responses;
-    responses.reserve(queued_cmds_->size());
+    //std::vector<CommandResult> responses;
+    //responses.reserve(queued_cmds_->size());
 
     auto commands = std::move(*queued_cmds_);
     queued_cmds_.reset();
     
+    /*
     while(!commands.empty())
     {
-        responses.push_back(server_.processCommand(commands.front(), *this));
+        responses.push_back(server_.executeCommand(commands.front(), *this));
         commands.pop();
     }
 
@@ -174,7 +175,9 @@ std::vector<std::string> ClientConnection::execTransaction()
             results.push_back(encodeResponse(response));
     }
     // TODO: encode results array and send response
-    return results;
+    return results
+    */
+    return commands;
 }
 
 bool ClientConnection::discardTransaction()

@@ -2,6 +2,7 @@
 #include <iostream>
 #include <memory>
 #include <optional>
+#include <queue>
 #include <stdexcept>
 #include <poll.h>
 #include <cerrno>
@@ -9,6 +10,7 @@
 #include <string>
 #include <sys/fcntl.h>
 #include <sys/poll.h>
+#include <utility>
 #include <vector>
 #include <algorithm>
 #include <unordered_map>
@@ -216,7 +218,6 @@ void RedisServer::runEventLoop()
 
 CommandResult RedisServer::queueCommand(const std::vector<std::string>& cmd,ClientConnection& client)
 {
-    Command command = toCommand(cmd[0]);
     CommandResult response;
 
     if(client.isTransactionMode())
@@ -224,7 +225,6 @@ CommandResult RedisServer::queueCommand(const std::vector<std::string>& cmd,Clie
         client.queueCommand(cmd);
         response.result = "QUEUED";
         response.type = MsgType::SIMPLE;
-        //return response;
     }
     return response;
 }
@@ -759,13 +759,25 @@ CommandResult RedisServer::handleMultiExec(ClientConnection& client)
     
     if(client.isTransactionMode())
     {
-        // TODO: handle execute transaction
-        std::vector<std::string> responses = client.execTransaction();
-        //if(responses.empty())
+        std::vector<CommandResult> responses ;
+        std::vector<std::string> encoded_responses;
+
+        std::queue<CommandString> commands = client.getTransactionQueue();
+
+        responses.reserve(commands.size());
+        encoded_responses.reserve(commands.size());
+
+        while(!commands.empty())
         {
-            response.result = RESPEncoder::encodeRawArray(responses);
-            response.type = MsgType::RAW;
+            CommandResult response = executeCommand(commands.front(),client);
+            
+            if(response.type != MsgType::DEFER)
+                encoded_responses.push_back(RESPEncoder::encodeResponse(response));
+            commands.pop();
         }
+
+        response.result = RESPEncoder::encodeRawArray(encoded_responses);
+        response.type = MsgType::RAW;
     }
     else 
     {
