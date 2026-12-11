@@ -136,7 +136,7 @@ void ClientConnection::unblock(const std::shared_ptr<PendingRequest>& request)
 void ClientConnection::createTransaction()
 {
     // TODO: for now assume it is not already in multi mode
-    queued_cmds_ = {};
+    queued_cmds_->emplace();
 }
 
 bool ClientConnection::queueCommand(CommandString& cmd)
@@ -157,7 +157,8 @@ std::vector<CommandResult> ClientConnection::execTransaction()
     std::vector<CommandResult> responses;
     //responses.reserve(queued_cmds_->size());
 
-    auto& commands = *queued_cmds_;
+    auto commands = std::move(*queued_cmds_);
+    queued_cmds_.reset();
     
     while(!commands.empty())
     {
@@ -165,7 +166,6 @@ std::vector<CommandResult> ClientConnection::execTransaction()
         commands.pop();
     }
 
-    queued_cmds_.reset();
     return responses;
     // TODO: encode results array and send response
 }
