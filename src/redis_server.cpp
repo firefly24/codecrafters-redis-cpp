@@ -433,8 +433,9 @@ CommandResult RedisServer::handleSetKey(const std::vector<std::string>& cmd)
                 db_.setValue(cmd[1], cmd[2], duration,ExpiryTimeUnit::MILLISECONDS);
             }
             else {
-                response.result = "";
-                response.type = MsgType::INVALID;
+                return invalidResponseMsg();
+                //response.result = "";
+                //response.type = MsgType::INVALID;
             }
         }
     }
@@ -443,33 +444,36 @@ CommandResult RedisServer::handleSetKey(const std::vector<std::string>& cmd)
 
 CommandResult RedisServer::handleKeyIncrement(const std::string& keyname)
 {
-    CommandResult response; 
+    //CommandResult response; 
+    std::string result;
 
-    DatabaseError error_code = db_.incrementValue(keyname, response.result);
+    DatabaseError error_code = db_.incrementValue(keyname, result);
 
     if(error_code == DatabaseError::NONE)
-        response.type = MsgType::INTEGER;
+        return integerTypeResponseMsg(response.result);
+    //    response.type = MsgType::INTEGER;
     else
     {
         return errorResponseMsg(db_err_msg_.at(error_code));
     }
-    return response;
+    //return response;
 }
 
 CommandResult RedisServer::handleListLength(const std::string& listname)
 {
-    CommandResult response;
+    //CommandResult response;
 
     std::size_t list_size = db_.getListSize(listname);
 
-    response.result = std::to_string(list_size);
-    response.type = MsgType::INTEGER;
-    return response;
+    return integerTypeResponseMsg(std::to_string(list_size));
+    //response.result = std::to_string(list_size);
+    //response.type = MsgType::INTEGER;
+    //return response;
 }
 
 CommandResult RedisServer::handleListPush(bool front,const std::vector<std::string>& cmd)
 {
-    CommandResult response;
+    //CommandResult response;
     int list_size = -1;
     int items_size = 0;
     if ( (cmd.size() >= 3) )
@@ -483,14 +487,18 @@ CommandResult RedisServer::handleListPush(bool front,const std::vector<std::stri
 
         if(list_size != -1)
         {
-            response.result = std::to_string(list_size);
-            response.type = MsgType::INTEGER;
+            //response.result = std::to_string(list_size);
+            //response.type = MsgType::INTEGER;
+            //response = integerTypeResponseMsg(std::to_string(list_size));
 
             // Notify on every new push
             async_manager_.notifyResourceAvailable(cmd[1],KeyType::LIST);
+
+            return integerTypeResponseMsg(std::to_string(list_size));
         }
     }
-    return response;
+    return invalidResponseMsg();
+    //return response;
 }
 
 CommandResult RedisServer::handleListPop(const std::string& listname,bool is_blocking,int array_count)

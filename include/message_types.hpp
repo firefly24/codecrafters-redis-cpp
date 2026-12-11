@@ -41,3 +41,13 @@ static CommandResult errorResponseMsg(const std::string& error_msg)
 {
     return CommandResult(MsgType::ERROR, error_msg);
 }
+
+static CommandResult invalidResponseMsg()
+{
+    return CommandResult(MsgType::INVALID);
+}
+
+static CommandResult integerTypeResponseMsg(const std::string& numeric_str)
+{
+    return CommandResult(MsgType::INTEGER,numeric_str);
+}
