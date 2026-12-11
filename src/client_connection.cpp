@@ -177,6 +177,15 @@ std::vector<std::string> ClientConnection::execTransaction()
     return results;
 }
 
+bool ClientConnection::discardTransaction()
+{
+    if(!isTransactionMode())
+        return false;
+
+    queued_cmds_.reset();
+    return true;
+}
+
 bool ClientConnection::isTransactionMode() const
 {
     return queued_cmds_.has_value();

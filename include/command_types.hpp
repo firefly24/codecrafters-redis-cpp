@@ -22,6 +22,7 @@ enum class Command
     INCR,
     MULTI,
     EXEC,
+    DISCARD,
     UNKNOWN
 };
 
@@ -46,7 +47,8 @@ inline Command toCommand(const std::string& cmd_name)
             {"XREAD", Command::XREAD},
             {"INCR", Command::INCR},
             {"MULTI", Command::MULTI},
-            {"EXEC", Command::EXEC}
+            {"EXEC", Command::EXEC},
+            {"DISCARD",Command::DISCARD}
         };
     auto it = commands.find(cmd_name);
 

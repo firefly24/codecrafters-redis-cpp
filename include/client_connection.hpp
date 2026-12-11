@@ -49,6 +49,7 @@ public:
     void createTransaction();
     bool queueCommand(const CommandString& cmd);
     std::vector<std::string> execTransaction();
+    bool discardTransaction();
     bool isTransactionMode() const;
 
     ~ClientConnection();

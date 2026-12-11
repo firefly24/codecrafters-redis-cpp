@@ -359,6 +359,10 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd,C
         {
             return handleMultiExec(client);
         }
+        case Command::DISCARD:
+        {
+            return handleDiscard(client);
+        }
         default:
         {
 
@@ -746,6 +750,21 @@ CommandResult RedisServer::handleMultiExec(ClientConnection& client)
         response.result = "ERR EXEC without MULTI";
     }
     return response;
+}
+
+CommandResult RedisServer::handleDiscard(ClientConnection& client)
+{
+    CommandResult response;
+    if(client.discardTransaction())
+    {
+        response.result = "OK";
+        response.type = MsgType::SIMPLE;
+    }
+    else 
+    {
+        response.result = "ERR DISCARD without MULTI";
+        response.type = MsgType::ERROR;
+    }
 }
 
 RedisServer::~RedisServer()
