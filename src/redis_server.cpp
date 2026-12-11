@@ -221,9 +221,7 @@ CommandResult RedisServer::queueCommand(const std::vector<std::string>& cmd,Clie
     if(client.isTransactionMode())
     {
         client.queueCommand(cmd);
-        return simpleResponseType("QUEUED");
-        
-        //return {MsgType::SIMPLE, "QUEUED"};
+        return simpleResponseMsg("QUEUED");
     }
     return response;
 }
@@ -255,8 +253,7 @@ CommandResult RedisServer::executeCommand(const std::vector<std::string>& cmd,Cl
     {
         case Command::PING:
         {
-            //return {MsgType::SIMPLE, "PONG"};
-            return simpleResponseType("PONG");
+            return simpleResponseMsg("PONG");
         }
         case Command::ECHO:
         {
@@ -396,13 +393,7 @@ CommandResult RedisServer::executeCommand(const std::vector<std::string>& cmd,Cl
 
 CommandResult RedisServer::handleGetType(const std::string& keyname)
 {
-    //CommandResult response;
-
-    //response.result = db_.getKeyType(keyname);
-    //response.type = MsgType::SIMPLE;
-
-    //return response;
-    return simpleResponseType(db_.getKeyType(keyname));
+    return simpleResponseMsg(db_.getKeyType(keyname));
 }
 
 CommandResult RedisServer::handleGetKey(const std::string& keyname)
@@ -425,8 +416,7 @@ CommandResult RedisServer::handleSetKey(const std::vector<std::string>& cmd)
         if(cmd.size() == 3)
         {
             db_.setValue(cmd[1],cmd[2]); 
-            return simpleResponseType("OK");
-            //return {MsgType::SIMPLE, "OK"};
+            return simpleResponseMsg("OK");
         }
         else if(cmd.size() == 5)
         {
@@ -462,8 +452,6 @@ CommandResult RedisServer::handleKeyIncrement(const std::string& keyname)
     else
     {
         return errorResponseMsg(db_err_msg_.at(error_code));
-        //response.result = db_err_msg_.at(error_code);
-        //response.type = MsgType::ERROR;
     }
     return response;
 }
@@ -563,9 +551,7 @@ CommandResult RedisServer::handleStreamAdd(const std::vector<std::string>& cmd)
         }
         else 
         {
-            //response.result = db_err_msg_.at(ret);
             return errorResponseMsg(db_err_msg_.at(ret));
-            //response.type = MsgType::ERROR;
         }
     }
     return response;
@@ -748,9 +734,7 @@ CommandResult RedisServer::handleStartMulti(ClientConnection& client)
     if(!client.isTransactionMode())
     {
         client.createTransaction();
-        return simpleResponseType("OK");
-
-        //return {MsgType::SIMPLE, "OK"};
+        return simpleResponseMsg("OK");
     }
     return response;
     
@@ -781,23 +765,19 @@ CommandResult RedisServer::handleMultiExec(ClientConnection& client)
     }
     else 
         return errorResponseMsg("ERR EXEC without MULTI");
-    //{MsgType::ERROR,"ERR EXEC without MULTI"};
 }
 
 CommandResult RedisServer::handleDiscard(ClientConnection& client)
 {
     if(client.discardTransaction())
-        return simpleResponseType("OK");
-    //    return {MsgType::SIMPLE, "OK"};
+        return simpleResponseMsg("OK");
     else 
         return errorResponseMsg("ERR DISCARD without MULTI");
-    //{MsgType::ERROR,"ERR DISCARD without MULTI"};
 }
 
 CommandResult RedisServer::handleWatch(const std::string& keyname/*, ClientConnection& client*/)
 {
-    return simpleResponseType("OK");
-    //return {MsgType::SIMPLE, "OK"};
+    return simpleResponseMsg("OK");
 }
 
 RedisServer::~RedisServer()

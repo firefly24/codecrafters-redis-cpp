@@ -32,7 +32,7 @@ struct CommandResult
 
 const static CommandResult NULL_RESPONSE(MsgType::NULL_ARRAY);
 
-static CommandResult simpleResponseType(const std::string& response)
+static CommandResult simpleResponseMsg(const std::string& response)
 {
     return CommandResult(MsgType::SIMPLE, response);
 }
