@@ -63,7 +63,8 @@ bool ClientConnection::serveRequest()
 
 bool ClientConnection::handleResponse(const CommandResult& response)
 {
-    if(response.type == MsgType::DEFER)
+    //if(response.type == MsgType::DEFER)
+    if(response.isDeferred())
         return true;
 
     std::string reply = RESPEncoder::encodeResponse(response);

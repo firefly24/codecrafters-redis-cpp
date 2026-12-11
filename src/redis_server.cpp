@@ -318,7 +318,8 @@ CommandResult RedisServer::executeCommand(const std::vector<std::string>& cmd,Cl
             if(cmd.size() == 3)
             {
                 response =  handleListPop(cmd[1],true,1);
-                if(response.type == MsgType::DEFER)
+                //if(response.type == MsgType::DEFER)
+                if(response.isDeferred())
                 {
                     response.result = cmd[2];
 
@@ -539,10 +540,10 @@ CommandResult RedisServer::handleStreamAdd(const std::vector<std::string>& cmd)
 
 CommandResult RedisServer::handleStreamRange(const std::vector<std::string>& cmd)
 {
-    CommandResult response;
+    //CommandResult response;
 
     if(cmd.size() != 4)
-        return response;
+        return invalidResponseMsg();
 
     const std::string& stream_name = cmd[1];
     const std::string& start_id = cmd[2];
@@ -550,10 +551,11 @@ CommandResult RedisServer::handleStreamRange(const std::vector<std::string>& cmd
 
     std::vector<StreamEntry> entries = db_.getStreamRange(stream_name, start_id, end_id);
 
-    response.result = RESPEncoder::encodeStream(entries);
-    response.type = MsgType::RAW;
+    return rawResponseMsg(RESPEncoder::encodeStream(entries));
+    //response.result = RESPEncoder::encodeStream(entries);
+    //response.type = MsgType::RAW;
 
-    return response;
+    //return response;
 }
 
 CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd,std::shared_ptr<ClientConnection> client)
@@ -597,7 +599,6 @@ CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd
 
     response =  getStreamReadsArray(kv_pairs,is_blocking);
 
-    //if(response.type == MsgType::DEFER)
     if(response.isDeferred())
     {
         async_manager_.registerNewRequest(client,kv_pairs[0], cmd[0], kv_pairs, RedisServer::parseDeadlineMs(cmd[2]));
@@ -632,10 +633,11 @@ CommandResult RedisServer::getStreamReadsArray(std::vector<std::string>& key_ent
 
         stream_results.push_back(std::move(result));
     }
-    response.result = RESPEncoder::encodeRawArray(stream_results);
-    response.type = MsgType::RAW;
+    return rawResponseMsg(RESPEncoder::encodeRawArray(stream_results));
+    //response.result = RESPEncoder::encodeRawArray(stream_results);
+    //response.type = MsgType::RAW;
 
-    return response;
+    //return response;
 }
 
 void RedisServer::serveBlockedClients()
@@ -685,8 +687,7 @@ bool RedisServer::executeBlockedRequest(std::shared_ptr<PendingRequest>& request
     else {
         return false;
     }
-    
-    //if(response.type == MsgType::DEFER)
+
     if(response.isDeferred())
         return false;
     
@@ -721,7 +722,7 @@ CommandResult RedisServer::handleStartMulti(ClientConnection& client)
 
 CommandResult RedisServer::handleMultiExec(ClientConnection& client)
 {
-    CommandResult response;
+   // CommandResult response;
     
     if(client.isTransactionMode())
     {
@@ -733,15 +734,17 @@ CommandResult RedisServer::handleMultiExec(ClientConnection& client)
         {
             CommandResult cmd_response = executeCommand(commands.front(),client);
             
-            //if(cmd_response.type != MsgType::DEFER)
             if( !cmd_response.isDeferred() )
                 encoded_responses.push_back(RESPEncoder::encodeResponse(cmd_response));
+
             commands.pop();
         }
 
-        response.result = RESPEncoder::encodeRawArray(encoded_responses);
-        response.type = MsgType::RAW;
-        return response;
+        return rawResponseMsg(RESPEncoder::encodeRawArray(encoded_responses));
+
+        //response.result = RESPEncoder::encodeRawArray(encoded_responses);
+        //response.type = MsgType::RAW;
+        //return response;
     }
     else 
         return errorResponseMsg("ERR EXEC without MULTI");

@@ -55,3 +55,8 @@ static CommandResult integerTypeResponseMsg(const std::string& numeric_str)
 {
     return CommandResult(MsgType::INTEGER,numeric_str);
 }
+
+static CommandResult rawResponseMsg(const std::string& response)
+{
+    return CommandResult(MsgType::RAW, response);
+}
