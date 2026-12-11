@@ -92,3 +92,8 @@ inline CommandType toCommandType(const Command& command)
 
     return (it != cmd_type_.end())? it->second: CommandType::UNKNOWN;
 }
+
+inline static bool isControlCommandType(const Command& command)
+{
+    return (toCommandType(command) == CommandType::TRANSACTION);
+}
