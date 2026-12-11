@@ -339,7 +339,7 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd)
         {
             if(cmd.size() == 2)
             {
-                handleKeyIncrement(cmd[1]);
+                return handleKeyIncrement(cmd[1]);
             }
         }
         default:

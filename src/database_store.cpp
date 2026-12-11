@@ -86,13 +86,12 @@ void Database::setValue(const std::string& key,const std::string& value,
 std::string Database::incrementValue(const std::string& key)
 {
     std::string value;
-    int updated_value = 1;
+    int current_value = 0;
     if(getValue(key,value))
     {
-        updated_value = std::stoi(value);
-        updated_value++;
+        current_value = std::stoi(value);
     }
-    strings[key].value = std::to_string(updated_value);
+    strings[key].value = std::to_string(current_value + 1);
 
     return strings[key].value ;
 }
