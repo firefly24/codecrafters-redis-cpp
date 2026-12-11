@@ -1,6 +1,7 @@
 #include "database_store.hpp"
 #include "key_types.hpp"
 #include "stream_store.hpp"
+#include <string>
 
 bool Database::expireKey(const std::string& key)
 {
@@ -82,6 +83,19 @@ void Database::setValue(const std::string& key,const std::string& value,
     setKeyType(key, KeyType::STRING);
 }
 
+std::string Database::incrementValue(const std::string& key)
+{
+    std::string value;
+    int updated_value = 1;
+    if(getValue(key,value))
+    {
+        updated_value = std::stoi(value);
+        updated_value++;
+    }
+    strings[key].value = std::to_string(updated_value);
+
+    return strings[key].value ;
+}
 
 // for list type
 int Database::pushFront(const std::string& listname,const std::vector<std::string>& elements)
@@ -172,7 +186,7 @@ std::vector<std::string> Database::getListRange(const std::string& listname,int 
 
     stop = std::min(stop, list_size - 1) ;
 
-    if( (start >= list_size))// || (start > stop) )
+    if( (start >= list_size))
         return {};
 
     if( start > stop )
@@ -239,13 +253,21 @@ std::vector<StreamEntry> Database::getStreamRange(const std::string& stream_name
 
 std::vector<StreamEntry> Database::getStreamEntriesFrom(const std::string& stream_name, std::string& start_from)
 {
-    if(stream_name.empty()) 
+    if(stream_name.empty())
+    {
+        if(start_from == "$")
+            start_from = "0-0";
         return {};
+    }
 
     auto it = streams.find(stream_name);
 
     if(it == streams.end())
+    {        
+        if(start_from == "$")
+            start_from = "0-0";
         return {};
+    }
 
     if(start_from == "$")
     {

@@ -335,6 +335,13 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd)
                 return handleStreamReads(cmd);
             }
         }
+        case Command::INCR:
+        {
+            if(cmd.size() == 2)
+            {
+                handleKeyIncrement(cmd[1]);
+            }
+        }
         default:
         {
 
@@ -398,6 +405,16 @@ CommandResult RedisServer::handleSetKey(const std::vector<std::string>& cmd)
             }
         }
     }
+    return response;
+}
+
+CommandResult RedisServer::handleKeyIncrement(const std::string& keyname)
+{
+    CommandResult response; 
+
+    response.result = db_.incrementValue(keyname);
+    response.type = MsgType::INTEGER;
+
     return response;
 }
 

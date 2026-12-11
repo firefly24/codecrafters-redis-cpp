@@ -54,6 +54,7 @@ class Database
     // Bookkeeping for key types
     std::string getKeyType(const std::string& keyname);
     void setKeyType(const std::string& keyname, KeyType type);
+    std::string incrementValue(const std::string& key);
 
     // For String types
     bool getValue(const std::string& key, std::string& value);

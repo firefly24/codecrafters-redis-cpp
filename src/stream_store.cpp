@@ -59,8 +59,6 @@ StreamErr Stream::addEntry(std::string& entryid_str,const std::vector<std::strin
     if(!new_id.isValid())
         return StreamErr::ENTRY_ID_ZERO;
 
-    //Stream& stream = streams_[stream_name];
-
     if(validateEntryId(new_id) != StreamErr::NONE)
         return StreamErr::ENTRY_ID_LESSER;
 

@@ -19,6 +19,7 @@ enum class Command
     XADD,
     XRANGE,
     XREAD,
+    INCR,
     UNKNOWN
 };
 
@@ -40,8 +41,8 @@ inline Command toCommand(const std::string& cmd_name)
             {"TYPE", Command::TYPE},
             {"XADD", Command::XADD},
             {"XRANGE", Command::XRANGE},
-            {"XREAD", Command::XREAD}
-
+            {"XREAD", Command::XREAD},
+            {"INCR", Command::INCR}
         };
     auto it = commands.find(cmd_name);
 

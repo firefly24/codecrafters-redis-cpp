@@ -45,6 +45,8 @@ private:
     CommandResult handleSetKey(const std::vector<std::string>& cmd);
     CommandResult handleGetKey(const std::string& keyname);
     CommandResult handleGetType(const std::string& keyname);
+    CommandResult handleKeyIncrement(const std::string& keyname);
+
     CommandResult handleListLength(const std::string& listname);
     CommandResult handleLeftRange(const std::string& listname,int start, int stop);
     CommandResult handleListPop(const std::string& listname, bool is_blocking, int array_count =0);
