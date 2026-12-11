@@ -724,7 +724,13 @@ CommandResult RedisServer::handleMultiExec(ClientConnection& client)
     
     if(client.isTransactionMode())
     {
-
+        // TODO: handle execute transaction
+        std::vector<CommandResult> responses = client.execTransaction();
+        if(responses.empty())
+        {
+            response.result = RESPEncoder::encodeRawArray({});
+            response.type = MsgType::RAW;
+        }
     }
     else 
     {

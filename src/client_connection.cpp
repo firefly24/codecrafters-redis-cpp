@@ -148,11 +148,11 @@ bool ClientConnection::queueCommand(CommandString& cmd)
     return true;
 }
 
-void ClientConnection::execTransaction()
+std::vector<CommandResult> ClientConnection::execTransaction()
 {
     // TODO execute transactions 
     if(!isTransactionMode())
-        return;
+        return {};
 
     std::vector<CommandResult> responses;
     responses.reserve(queued_cmds_->size());
@@ -164,6 +164,9 @@ void ClientConnection::execTransaction()
         responses.push_back(server_.processCommand(commands.front(), *this));
         commands.pop();
     }
+
+    queued_cmds_.reset();
+    return responses;
     // TODO: encode results array and send response
 }
 
