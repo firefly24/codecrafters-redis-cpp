@@ -450,7 +450,7 @@ CommandResult RedisServer::handleKeyIncrement(const std::string& keyname)
     DatabaseError error_code = db_.incrementValue(keyname, result);
 
     if(error_code == DatabaseError::NONE)
-        return integerTypeResponseMsg(response.result);
+        return integerTypeResponseMsg(result);
     //    response.type = MsgType::INTEGER;
     else
     {
