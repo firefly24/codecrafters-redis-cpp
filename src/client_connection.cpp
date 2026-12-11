@@ -155,7 +155,7 @@ std::vector<CommandResult> ClientConnection::execTransaction()
         return {};
 
     std::vector<CommandResult> responses;
-    responses.reserve(queued_cmds_->size());
+    //responses.reserve(queued_cmds_->size());
 
     auto& commands = *queued_cmds_;
     

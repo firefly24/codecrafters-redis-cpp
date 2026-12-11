@@ -357,7 +357,7 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd,C
         }
     }
 
-    // std::cout << cmd[0] << std::endl;
+    std::cout << cmd[0] << std::endl;
     return response;
 }
 
@@ -726,7 +726,7 @@ CommandResult RedisServer::handleMultiExec(ClientConnection& client)
     {
         // TODO: handle execute transaction
         std::vector<CommandResult> responses = client.execTransaction();
-        if(responses.empty())
+        //if(responses.empty())
         {
             response.result = RESPEncoder::encodeRawArray({});
             response.type = MsgType::RAW;
