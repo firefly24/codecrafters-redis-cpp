@@ -136,7 +136,7 @@ void ClientConnection::unblock(const std::shared_ptr<PendingRequest>& request)
 void ClientConnection::createTransaction()
 {
     // TODO: for now assume it is not already in multi mode
-    queued_cmds_->emplace();
+    queued_cmds_.emplace();
 }
 
 bool ClientConnection::queueCommand(CommandString& cmd)
