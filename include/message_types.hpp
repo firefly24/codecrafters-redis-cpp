@@ -36,3 +36,8 @@ static CommandResult simpleResponseType(const std::string& response)
 {
     return CommandResult(MsgType::SIMPLE, response);
 }
+
+static CommandResult errorResponseMsg(const std::string& error_msg)
+{
+    return CommandResult(MsgType::ERROR, error_msg);
+}

@@ -461,8 +461,9 @@ CommandResult RedisServer::handleKeyIncrement(const std::string& keyname)
         response.type = MsgType::INTEGER;
     else
     {
-        response.result = db_err_msg_.at(error_code);
-        response.type = MsgType::ERROR;
+        return errorResponseMsg(db_err_msg_.at(error_code));
+        //response.result = db_err_msg_.at(error_code);
+        //response.type = MsgType::ERROR;
     }
     return response;
 }
@@ -562,8 +563,9 @@ CommandResult RedisServer::handleStreamAdd(const std::vector<std::string>& cmd)
         }
         else 
         {
-            response.result = db_err_msg_.at(ret);
-            response.type = MsgType::ERROR;
+            //response.result = db_err_msg_.at(ret);
+            return errorResponseMsg(db_err_msg_.at(ret));
+            //response.type = MsgType::ERROR;
         }
     }
     return response;
@@ -778,7 +780,8 @@ CommandResult RedisServer::handleMultiExec(ClientConnection& client)
         return response;
     }
     else 
-        return {MsgType::ERROR,"ERR EXEC without MULTI"};
+        return errorResponseMsg("ERR EXEC without MULTI");
+    //{MsgType::ERROR,"ERR EXEC without MULTI"};
 }
 
 CommandResult RedisServer::handleDiscard(ClientConnection& client)
@@ -787,7 +790,8 @@ CommandResult RedisServer::handleDiscard(ClientConnection& client)
         return simpleResponseType("OK");
     //    return {MsgType::SIMPLE, "OK"};
     else 
-        return {MsgType::ERROR,"ERR DISCARD without MULTI"};
+        return errorResponseMsg("ERR DISCARD without MULTI");
+    //{MsgType::ERROR,"ERR DISCARD without MULTI"};
 }
 
 CommandResult RedisServer::handleWatch(const std::string& keyname/*, ClientConnection& client*/)
