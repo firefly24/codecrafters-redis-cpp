@@ -214,6 +214,21 @@ void RedisServer::runEventLoop()
     }
 }
 
+CommandResult RedisServer::queueCommand(const std::vector<std::string>& cmd,ClientConnection& client)
+{
+    Command command = toCommand(cmd[0]);
+    CommandResult response;
+
+    if(client.isTransactionMode())
+    {
+        client.queueCommand(cmd);
+        response.result = "QUEUED";
+        response.type = MsgType::SIMPLE;
+        //return response;
+    }
+    return response;
+}
+
 CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd,ClientConnection& client)
 {
     CommandResult response;
@@ -226,14 +241,22 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd,C
 
     Command command = toCommand(cmd[0]);
 
-    if(client.isTransactionMode() && (command != Command::EXEC) && (command != Command::DISCARD) )
+    if(client.isTransactionMode() && (toCommandType(command) != CommandType::TRANSACTION) )//&& (command != Command::EXEC) && (command != Command::DISCARD) )
     {
         client.queueCommand(cmd);
         response.result = "QUEUED";
         response.type = MsgType::SIMPLE;
         return response;
     }
-    
+
+    return executeCommand(cmd,client);
+}
+
+CommandResult RedisServer::executeCommand(const std::vector<std::string>& cmd,ClientConnection& client)
+{
+    Command command = toCommand(cmd[0]);
+    CommandResult response;
+
     switch (command) 
     {
         case Command::PING:
@@ -363,13 +386,18 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd,C
         {
             return handleDiscard(client);
         }
+        case Command::WATCH:
+        {
+            if(cmd.size() == 2)
+                return handleWatch(cmd[1],client);
+        }
         default:
         {
 
         }
     }
 
-    std::cout << cmd[0] << std::endl;
+    //std::cout << cmd[0] << std::endl;
     return response;
 }
 
@@ -765,6 +793,16 @@ CommandResult RedisServer::handleDiscard(ClientConnection& client)
         response.result = "ERR DISCARD without MULTI";
         response.type = MsgType::ERROR;
     }
+    return response;
+}
+
+CommandResult handleWatch(const std::string& keyname, ClientConnection& client)
+{
+    CommandResult response;
+
+    response.result = "OK";
+    response.type = MsgType::SIMPLE;
+
     return response;
 }
 

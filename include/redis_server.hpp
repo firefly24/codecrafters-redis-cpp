@@ -59,6 +59,7 @@ private:
     CommandResult handleStartMulti(ClientConnection& client);
     CommandResult handleMultiExec(ClientConnection& client);
     CommandResult handleDiscard(ClientConnection& client);
+    CommandResult handleWatch(const std::string& keyname, ClientConnection& client);
 
     CommandResult getStreamReadsArray(std::vector<std::string>& key_entries, bool is_blocking );
     static std::optional<Deadline> parseDeadline(const std::string& deadline);
@@ -75,7 +76,9 @@ public:
 
     void runEventLoop();
 
-    CommandResult processCommand( const std::vector<std::string>& cmd,ClientConnection& client);
+    CommandResult processCommand(const std::vector<std::string>& cmd,ClientConnection& client);
+    CommandResult executeCommand(const std::vector<std::string>& cmd,ClientConnection& client);
+    CommandResult queueCommand(const std::vector<std::string>& cmd,ClientConnection& client);
 
     ~RedisServer();
 

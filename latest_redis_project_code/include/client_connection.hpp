@@ -1,0 +1,65 @@
+#pragma once
+
+#include <queue>
+#include <string>
+#include <memory>
+#include <vector>
+#include <optional>
+
+#include "message_types.hpp"
+
+using CommandString = std::vector<std::string>;
+
+class RedisServer;
+
+class PendingRequest;
+
+class ClientConnection : public std::enable_shared_from_this<ClientConnection>
+{
+
+private:
+    int client_fd;
+    RedisServer &server_;
+    std::shared_ptr<PendingRequest> pending_request_;
+    std::optional<std::queue<CommandString>> queued_cmds_;
+
+public: 
+    
+    explicit ClientConnection(int fd, RedisServer& server);
+
+    bool serveRequest();
+    bool handleResponse(const CommandResult& response);
+
+    std::string encodeResponse(const CommandResult&);
+    bool sendResponse(const std::string& response);
+
+    void closeConnection();
+
+    bool isValid() const;
+
+    bool isBlocked() const;
+
+    int getFd() const;
+
+    // For blocking commands management
+    void block(std::shared_ptr<PendingRequest> request);
+    void unblock(const std::shared_ptr<PendingRequest>& request);
+ 
+    // Transaction Mode management
+    void createTransaction();
+    bool queueCommand(const CommandString& cmd);
+    std::vector<std::string> execTransaction();
+    bool discardTransaction();
+    bool isTransactionMode() const;
+
+    ~ClientConnection();
+
+    // disable copy
+    ClientConnection& operator=(const ClientConnection&) = delete;
+    ClientConnection(const ClientConnection&) = delete;
+
+    // disable move
+    ClientConnection& operator=(ClientConnection&&) = delete;
+    ClientConnection(ClientConnection&&) = delete;
+
+};

@@ -1,0 +1,31 @@
+#pragma once 
+#include <string>
+#include <vector>
+
+enum class MsgType
+{
+    SIMPLE,
+    BULK,
+    EMPTY,
+    NULL_ARRAY,
+    INTEGER,
+    ARRAY,
+    ERROR,
+    DEFER,
+    RAW,
+    INVALID 
+};
+
+struct CommandResult
+{
+    MsgType type;
+    std::string result;
+    std::vector<std::string> result_array;
+
+    CommandResult(): type(MsgType::INVALID),result("")
+    {}
+    CommandResult(MsgType msg_type): type(msg_type), result("")
+    {}
+};
+
+const static CommandResult NULL_RESPONSE(MsgType::NULL_ARRAY);
