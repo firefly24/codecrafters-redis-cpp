@@ -345,7 +345,7 @@ CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd)
         }
         case Command::MULTI:
         {
-            handleStartCmdQueue();
+            return handleStartCmdQueue();
         }
         default:
         {
