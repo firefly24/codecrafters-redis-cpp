@@ -32,7 +32,8 @@ static const std::unordered_map<DatabaseError,std::string> db_err_msg_ =
     {DatabaseError::INVALID_ARGS, ""},
     {DatabaseError::INVALID_KEY, ""},
     {DatabaseError::STREAM_ENTRY_ID_ZERO, "ERR The ID specified in XADD must be greater than 0-0"},
-    {DatabaseError::STREAM_ENTRY_ID_LESSER, "ERR The ID specified in XADD is equal or smaller than the target stream top item"}
+    {DatabaseError::STREAM_ENTRY_ID_LESSER, "ERR The ID specified in XADD is equal or smaller than the target stream top item"},
+    {DatabaseError::NON_NUMERIC_INCREMENT, "ERR value is not an integer or out of range"}
 };
 
 std::optional<Deadline> RedisServer::parseDeadline(const std::string& deadline_raw)
@@ -412,9 +413,15 @@ CommandResult RedisServer::handleKeyIncrement(const std::string& keyname)
 {
     CommandResult response; 
 
-    response.result = db_.incrementValue(keyname);
-    response.type = MsgType::INTEGER;
+    DatabaseError error_code = db_.incrementValue(keyname, response.result);
 
+    if(error_code == DatabaseError::NONE)
+        response.type = MsgType::INTEGER;
+    else
+    {
+        response.result = db_err_msg_.at(error_code);
+        response.type = MsgType::ERROR;
+    }
     return response;
 }
 

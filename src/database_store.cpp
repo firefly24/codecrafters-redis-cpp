@@ -1,6 +1,9 @@
 #include "database_store.hpp"
 #include "key_types.hpp"
 #include "stream_store.hpp"
+#include <charconv>
+#include <cstdint>
+#include <limits>
 #include <string>
 
 bool Database::expireKey(const std::string& key)
@@ -83,17 +86,28 @@ void Database::setValue(const std::string& key,const std::string& value,
     setKeyType(key, KeyType::STRING);
 }
 
-std::string Database::incrementValue(const std::string& key)
+DatabaseError Database::incrementValue(const std::string& key, std::string& updated_value)
 {
-    std::string value;
-    int current_value = 0;
-    if(getValue(key,value))
+    std::uint64_t current_value = 0;
+    std::string old_value;
+    if(getValue(key,old_value))
     {
-        current_value = std::stoi(value);
-    }
-    strings[key].value = std::to_string(current_value + 1);
+        auto [ptr,ec] = std::from_chars(old_value.data(),
+                                                        old_value.data()+old_value.size(),
+                                                        current_value);
 
-    return strings[key].value ;
+        if( (ec != std::errc{}) 
+            || ptr != old_value.data() + old_value.size() 
+            || (current_value == std::numeric_limits<std::uint64_t>::max()) )
+        {
+            return DatabaseError::NON_NUMERIC_INCREMENT;
+        }
+    }
+    updated_value = std::to_string(current_value + 1);
+
+    strings[key].value = updated_value;
+
+    return DatabaseError::NONE;
 }
 
 // for list type
