@@ -27,7 +27,7 @@ private:
 
 public:
 
-   void createRequest( std::shared_ptr<ClientConnection> client,
+   void registerNewRequest( std::shared_ptr<ClientConnection> client,
                         const std::string& key,
                         const std::string& cmd,
                         const std::vector<std::string>& cmd_args,

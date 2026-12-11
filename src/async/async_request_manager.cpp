@@ -13,7 +13,7 @@ RequestId AsyncRequestManager::getNextRequestId()
     return ++last_request_id_;
 }
 
-void AsyncRequestManager::createRequest(std::shared_ptr<ClientConnection> client,
+void AsyncRequestManager::registerNewRequest(std::shared_ptr<ClientConnection> client,
                         const std::string& key,
                         const std::string& cmd,
                         const std::vector<std::string>& cmd_args,

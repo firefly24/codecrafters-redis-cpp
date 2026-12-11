@@ -26,6 +26,13 @@ struct CommandResult
     {}
     CommandResult(MsgType msg_type): type(msg_type), result("")
     {}
+    CommandResult(MsgType msg_type, std::string result_str): type(msg_type), result(result_str)
+    {}
 };
 
 const static CommandResult NULL_RESPONSE(MsgType::NULL_ARRAY);
+
+static CommandResult simpleResponseType(const std::string& response)
+{
+    return CommandResult(MsgType::SIMPLE, response);
+}
