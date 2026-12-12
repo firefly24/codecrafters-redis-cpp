@@ -65,3 +65,8 @@ static CommandResult emptyResponse()
 {
     return CommandResult(MsgType::EMPTY);
 }
+
+static CommandResult deferResponse()
+{
+    return CommandResult(MsgType::DEFER);
+}

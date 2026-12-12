@@ -495,7 +495,8 @@ CommandResult RedisServer::handleListPop(const std::string& listname,bool is_blo
         response.type = MsgType::ARRAY;
         if(is_blocking && (response.result_array.size() == 1) )
         {
-            response.type = MsgType::DEFER;
+            return deferResponse();
+            //response.type = MsgType::DEFER;
         }
     }
     return response;
@@ -615,8 +616,9 @@ CommandResult RedisServer::getStreamReadsArray(std::vector<std::string>& key_ent
 
         if(entries.empty() && is_blocking)
         {
-            response.type = MsgType::DEFER;
-            return response;
+            return deferResponse();
+            //response.type = MsgType::DEFER;
+            //return response;
         }
 
         std::string result = "*2\r\n" 
