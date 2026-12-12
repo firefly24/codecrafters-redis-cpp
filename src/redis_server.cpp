@@ -256,8 +256,9 @@ CommandResult RedisServer::executeCommand(const std::vector<std::string>& cmd,Cl
         {
             if(cmd.size() == 2)
             {
-                response.result = cmd[1];
-                response.type = MsgType::BULK;
+                return bulkResponse(cmd[1]);
+                //response.result = cmd[1];
+                //response.type = MsgType::BULK;
             }
             break;
         }
@@ -315,7 +316,7 @@ CommandResult RedisServer::executeCommand(const std::vector<std::string>& cmd,Cl
             if(cmd.size() == 3)
             {
                 response =  handleListPop(cmd[1],true,1);
-                //if(response.type == MsgType::DEFER)
+
                 if(response.isDeferred())
                 {
                     response.result = cmd[2];
@@ -400,8 +401,9 @@ CommandResult RedisServer::handleGetKey(const std::string& keyname)
 
     if(db_.getValue(keyname, response.result))
     {
-        response.type = MsgType::BULK;
-        return response;
+        return bulkResponse(response.result);
+        //response.type = MsgType::BULK;
+        //return response;
     }
     return emptyResponse();
 }
@@ -487,17 +489,16 @@ CommandResult RedisServer::handleListPop(const std::string& listname,bool is_blo
     // single non-blocking pop
     if(array_count == 0)
     {
-        response.result = response.result_array[0];
-        response.type = MsgType::BULK;
+        return bulkResponse(response.result_array[0]);
+        //response.result = response.result_array[0];
+        //response.type = MsgType::BULK;
     }
     else 
     {
         response.type = MsgType::ARRAY;
         if(is_blocking && (response.result_array.size() == 1) )
-        {
+
             return deferResponse();
-            //response.type = MsgType::DEFER;
-        }
     }
     return response;
 }
@@ -525,9 +526,10 @@ CommandResult RedisServer::handleStreamAdd(const std::vector<std::string>& cmd)
         const DatabaseError ret = db_.addStreamEntry(stream_name,entry_id,kv_pairs);
         if(ret == DatabaseError::NONE)
         {
-            response.result = entry_id;
-            response.type = MsgType::BULK;
+            //response.result = entry_id;
+            //response.type = MsgType::BULK;
             async_manager_.notifyResourceAvailable(stream_name, KeyType::STREAM);
+            return bulkResponse(entry_id);
         }
         else 
         {
@@ -615,11 +617,7 @@ CommandResult RedisServer::getStreamReadsArray(std::vector<std::string>& key_ent
         std::vector<StreamEntry> entries = db_.getStreamEntriesFrom(stream_name, start_id);
 
         if(entries.empty() && is_blocking)
-        {
             return deferResponse();
-            //response.type = MsgType::DEFER;
-            //return response;
-        }
 
         std::string result = "*2\r\n" 
                             + RESPEncoder::encodeMsg(stream_name,MsgType::BULK) 

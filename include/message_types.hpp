@@ -1,5 +1,6 @@
 #pragma once 
 #include <string>
+#include <utility>
 #include <vector>
 
 enum class MsgType
@@ -69,4 +70,9 @@ static CommandResult emptyResponse()
 static CommandResult deferResponse()
 {
     return CommandResult(MsgType::DEFER);
+}
+
+static CommandResult bulkResponse(const std::string& response)
+{
+    return CommandResult(MsgType::BULK, std::move(response));
 }
