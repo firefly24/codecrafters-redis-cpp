@@ -228,12 +228,9 @@ CommandResult RedisServer::queueCommand(const std::vector<std::string>& cmd,Clie
 
 CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd,ClientConnection& client)
 {
-    CommandResult response;
-
     if(cmd.empty())
     {
-        response.type = MsgType::EMPTY;
-        return response;
+        return emptyResponse();
     }
 
     Command command = toCommand(cmd[0]);
@@ -402,10 +399,11 @@ CommandResult RedisServer::handleGetKey(const std::string& keyname)
     CommandResult response;
 
     if(db_.getValue(keyname, response.result))
+    {
         response.type = MsgType::BULK;
-    else
-        response.type =  MsgType::EMPTY;
-    return response;
+        return response;
+    }
+    return emptyResponse();
 }
 
 CommandResult RedisServer::handleSetKey(const std::vector<std::string>& cmd)
@@ -484,7 +482,7 @@ CommandResult RedisServer::handleListPop(const std::string& listname,bool is_blo
     response.result_array =  db_.popFront(listname,is_blocking,array_count);
 
     if(!response.result_array.size())
-        return response;
+        return emptyResponse();
     
     // single non-blocking pop
     if(array_count == 0)
@@ -540,8 +538,6 @@ CommandResult RedisServer::handleStreamAdd(const std::vector<std::string>& cmd)
 
 CommandResult RedisServer::handleStreamRange(const std::vector<std::string>& cmd)
 {
-    //CommandResult response;
-
     if(cmd.size() != 4)
         return invalidResponseMsg();
 
@@ -552,10 +548,6 @@ CommandResult RedisServer::handleStreamRange(const std::vector<std::string>& cmd
     std::vector<StreamEntry> entries = db_.getStreamRange(stream_name, start_id, end_id);
 
     return rawResponseMsg(RESPEncoder::encodeStream(entries));
-    //response.result = RESPEncoder::encodeStream(entries);
-    //response.type = MsgType::RAW;
-
-    //return response;
 }
 
 CommandResult RedisServer::handleStreamReads(const std::vector<std::string>& cmd,std::shared_ptr<ClientConnection> client)
@@ -634,10 +626,6 @@ CommandResult RedisServer::getStreamReadsArray(std::vector<std::string>& key_ent
         stream_results.push_back(std::move(result));
     }
     return rawResponseMsg(RESPEncoder::encodeRawArray(stream_results));
-    //response.result = RESPEncoder::encodeRawArray(stream_results);
-    //response.type = MsgType::RAW;
-
-    //return response;
 }
 
 void RedisServer::serveBlockedClients()
@@ -704,9 +692,7 @@ void RedisServer::unblockTimedoutClients()
     for(auto& request : requests)
     {
         if(auto client = request->client.lock())
-        {
             client->handleResponse(NULL_RESPONSE);
-        }
     }
 }
 
@@ -721,9 +707,7 @@ CommandResult RedisServer::handleStartMulti(ClientConnection& client)
 }
 
 CommandResult RedisServer::handleMultiExec(ClientConnection& client)
-{
-   // CommandResult response;
-    
+{    
     if(client.isTransactionMode())
     {
         std::vector<std::string> encoded_responses;
@@ -739,12 +723,7 @@ CommandResult RedisServer::handleMultiExec(ClientConnection& client)
 
             commands.pop();
         }
-
         return rawResponseMsg(RESPEncoder::encodeRawArray(encoded_responses));
-
-        //response.result = RESPEncoder::encodeRawArray(encoded_responses);
-        //response.type = MsgType::RAW;
-        //return response;
     }
     else 
         return errorResponseMsg("ERR EXEC without MULTI");

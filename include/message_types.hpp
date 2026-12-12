@@ -60,3 +60,8 @@ static CommandResult rawResponseMsg(const std::string& response)
 {
     return CommandResult(MsgType::RAW, response);
 }
+
+static CommandResult emptyResponse()
+{
+    return CommandResult(MsgType::EMPTY);
+}
