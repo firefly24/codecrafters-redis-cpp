@@ -63,27 +63,12 @@ bool ClientConnection::serveRequest()
 
 bool ClientConnection::handleResponse(const CommandResult& response)
 {
-    if(response.type == MsgType::DEFER)
+    //if(response.type == MsgType::DEFER)
+    if(response.isDeferred())
         return true;
 
-    std::string reply = encodeResponse(response);
+    std::string reply = RESPEncoder::encodeResponse(response);
     return sendResponse(reply);
-}
-
-std::string ClientConnection::encodeResponse(const CommandResult& response)
-{
-    if(response.type == MsgType::ARRAY)
-    {
-        return RESPEncoder::encodeMsgArray(response.result_array);
-    }
-    if(response.type == MsgType::RAW)
-    {
-        return response.result;
-    }
-    else 
-    {
-        return RESPEncoder::encodeMsg(response.result, response.type);
-    }
 }
 
 bool ClientConnection::sendResponse(const std::string& response)
@@ -115,6 +100,11 @@ bool ClientConnection::isValid() const
 bool ClientConnection::isBlocked() const
 {
     return (pending_request_ != nullptr);
+}
+
+std::shared_ptr<ClientConnection> ClientConnection::getClientSharedRef()
+{
+    return shared_from_this();
 }
 
 void ClientConnection::block(std::shared_ptr<PendingRequest> request)
@@ -149,32 +139,15 @@ bool ClientConnection::queueCommand(const CommandString& cmd)
     return true;
 }
 
-std::vector<std::string> ClientConnection::execTransaction()
+std::queue<CommandString> ClientConnection::getTransactionQueue()
 {
-    // TODO execute transactions 
     if(!isTransactionMode())
         return {};
 
-    std::vector<CommandResult> responses;
-    responses.reserve(queued_cmds_->size());
-
     auto commands = std::move(*queued_cmds_);
     queued_cmds_.reset();
-    
-    while(!commands.empty())
-    {
-        responses.push_back(server_.processCommand(commands.front(), *this));
-        commands.pop();
-    }
 
-    std::vector<std::string> results;
-    for(auto& response: responses)
-    {
-        if(response.type != MsgType::DEFER)
-            results.push_back(encodeResponse(response));
-    }
-    // TODO: encode results array and send response
-    return results;
+    return commands;
 }
 
 bool ClientConnection::discardTransaction()

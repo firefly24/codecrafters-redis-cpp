@@ -1,5 +1,6 @@
 #pragma once 
 #include <string>
+#include <utility>
 #include <vector>
 
 enum class MsgType
@@ -26,6 +27,52 @@ struct CommandResult
     {}
     CommandResult(MsgType msg_type): type(msg_type), result("")
     {}
+    CommandResult(MsgType msg_type, std::string result_str): type(msg_type), result(result_str)
+    {}
+
+    bool isDeferred() const{
+        return type == MsgType::DEFER;
+    }
 };
 
 const static CommandResult NULL_RESPONSE(MsgType::NULL_ARRAY);
+
+static CommandResult simpleResponseMsg(const std::string& response)
+{
+    return CommandResult(MsgType::SIMPLE, response);
+}
+
+static CommandResult errorResponseMsg(const std::string& error_msg)
+{
+    return CommandResult(MsgType::ERROR, error_msg);
+}
+
+static CommandResult invalidResponseMsg()
+{
+    return CommandResult(MsgType::INVALID);
+}
+
+static CommandResult integerTypeResponseMsg(const std::string& numeric_str)
+{
+    return CommandResult(MsgType::INTEGER,numeric_str);
+}
+
+static CommandResult rawResponseMsg(const std::string& response)
+{
+    return CommandResult(MsgType::RAW, response);
+}
+
+static CommandResult emptyResponse()
+{
+    return CommandResult(MsgType::EMPTY);
+}
+
+static CommandResult deferResponse()
+{
+    return CommandResult(MsgType::DEFER);
+}
+
+static CommandResult bulkResponse(const std::string& response)
+{
+    return CommandResult(MsgType::BULK, std::move(response));
+}

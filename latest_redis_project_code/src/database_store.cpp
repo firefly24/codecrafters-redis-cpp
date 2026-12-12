@@ -105,7 +105,7 @@ DatabaseError Database::incrementValue(const std::string& key, std::string& upda
     }
     updated_value = std::to_string(current_value + 1);
 
-    strings[key].value = updated_value;
+    setValue(key, updated_value);
 
     return DatabaseError::NONE;
 }

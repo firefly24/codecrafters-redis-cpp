@@ -155,3 +155,24 @@ int AsyncRequestManager::earliestClientTimoutMs()
 {
     return deadline_tracker_.getNextTimeoutMs();
 }
+
+std::optional<Deadline> AsyncRequestManager::parseDeadline(const std::string& deadline_raw)
+{
+    if(deadline_raw == "0")
+        return std::nullopt;
+
+    double timeout_s = std::stod(deadline_raw);
+    int timeout_ms = static_cast<int>(timeout_s*1000.0);
+
+    return std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+}
+
+std::optional<Deadline> AsyncRequestManager::parseDeadlineMs(const std::string& deadline_raw)
+{
+    if(deadline_raw == "0")
+        return std::nullopt;
+
+    int timeout_ms = std::stoi(deadline_raw);
+
+    return std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+}

@@ -20,6 +20,7 @@
 #include "message_types.hpp"
 #include "database_store.hpp"
 #include "async/async_request_manager.hpp"
+#include "command_processor.hpp"
 
 #define PORTNO 6379
 
@@ -37,11 +38,13 @@ private:
     std::vector<std::shared_ptr<ClientConnection>> clients;
     Database db_;
     AsyncRequestManager async_manager_;
+    CommandProcessor cmd_handler_;
 
 
     int generateValidFds(std::vector<pollfd>& poll_fds);
     bool connectNonBlockingClient();
 
+    /*
     CommandResult handleSetKey(const std::vector<std::string>& cmd);
     CommandResult handleGetKey(const std::string& keyname);
     CommandResult handleGetType(const std::string& keyname);
@@ -59,13 +62,15 @@ private:
     CommandResult handleStartMulti(ClientConnection& client);
     CommandResult handleMultiExec(ClientConnection& client);
     CommandResult handleDiscard(ClientConnection& client);
-    CommandResult handleWatch(const std::string& keyname /*, ClientConnection& client*/);
+    CommandResult handleWatch(const std::string& keyname);
 
     CommandResult getStreamReadsArray(std::vector<std::string>& key_entries, bool is_blocking );
     static std::optional<Deadline> parseDeadline(const std::string& deadline);
     static std::optional<Deadline> parseDeadlineMs(const std::string& deadline);
-    void serveBlockedClients();
-    bool executeBlockedRequest(std::shared_ptr<PendingRequest>& request);
+    */
+
+    //void serveBlockedClients();
+    //bool executeBlockedRequest(std::shared_ptr<PendingRequest>& request);
 
     void unblockTimedoutClients();
 public:

@@ -27,7 +27,7 @@
 #include "resp_encoder.hpp"
 #include "stream_store.hpp"
 
-
+/*
 static const std::unordered_map<DatabaseError,std::string> db_err_msg_ =
 {
     {DatabaseError::NONE, ""},
@@ -58,8 +58,11 @@ std::optional<Deadline> RedisServer::parseDeadlineMs(const std::string& deadline
 
     return std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
 }
+*/
 
-RedisServer::RedisServer()
+RedisServer::RedisServer(): db_(), 
+                            async_manager_(),
+                            cmd_handler_(db_,async_manager_)
 {
     port = PORTNO;
     server_fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -205,7 +208,7 @@ void RedisServer::runEventLoop()
                 else
                 { 
                     if (async_manager_.hasUnblockableClients())
-                        serveBlockedClients();
+                        cmd_handler_.serveBlockedClients();
                 }
             }
             if (poll_fds[i].revents & (POLLERR | POLLHUP | POLLNVAL) ) 
@@ -213,6 +216,8 @@ void RedisServer::runEventLoop()
         }
     }
 }
+
+/*
 
 CommandResult RedisServer::queueCommand(const std::vector<std::string>& cmd,ClientConnection& client)
 {
@@ -226,7 +231,13 @@ CommandResult RedisServer::queueCommand(const std::vector<std::string>& cmd,Clie
     return response;
 }
 
+*/
+
 CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd,ClientConnection& client)
+{
+    return cmd_handler_.processCommand(cmd, client);
+}
+/*
 {
     if(cmd.empty())
     {
@@ -255,11 +266,8 @@ CommandResult RedisServer::executeCommand(const std::vector<std::string>& cmd,Cl
         case Command::ECHO:
         {
             if(cmd.size() == 2)
-            {
                 return bulkResponse(cmd[1]);
-                //response.result = cmd[1];
-                //response.type = MsgType::BULK;
-            }
+
             break;
         }
         case Command::GET:
@@ -378,7 +386,7 @@ CommandResult RedisServer::executeCommand(const std::vector<std::string>& cmd,Cl
         case Command::WATCH:
         {
             if(cmd.size() == 2)
-                return handleWatch(cmd[1]/*,client*/);
+                return handleWatch(cmd[1]);
         }
         default:
         {
@@ -390,6 +398,7 @@ CommandResult RedisServer::executeCommand(const std::vector<std::string>& cmd,Cl
     return response;
 }
 
+
 CommandResult RedisServer::handleGetType(const std::string& keyname)
 {
     return simpleResponseMsg(db_.getKeyType(keyname));
@@ -397,14 +406,11 @@ CommandResult RedisServer::handleGetType(const std::string& keyname)
 
 CommandResult RedisServer::handleGetKey(const std::string& keyname)
 {
-    CommandResult response;
+    std::string result;
 
-    if(db_.getValue(keyname, response.result))
-    {
-        return bulkResponse(response.result);
-        //response.type = MsgType::BULK;
-        //return response;
-    }
+    if(db_.getValue(keyname, result))
+        return bulkResponse(result);
+
     return emptyResponse();
 }
 
@@ -490,14 +496,12 @@ CommandResult RedisServer::handleListPop(const std::string& listname,bool is_blo
     if(array_count == 0)
     {
         return bulkResponse(response.result_array[0]);
-        //response.result = response.result_array[0];
-        //response.type = MsgType::BULK;
     }
     else 
     {
         response.type = MsgType::ARRAY;
-        if(is_blocking && (response.result_array.size() == 1) )
 
+        if(is_blocking && (response.result_array.size() == 1) )
             return deferResponse();
     }
     return response;
@@ -526,8 +530,6 @@ CommandResult RedisServer::handleStreamAdd(const std::vector<std::string>& cmd)
         const DatabaseError ret = db_.addStreamEntry(stream_name,entry_id,kv_pairs);
         if(ret == DatabaseError::NONE)
         {
-            //response.result = entry_id;
-            //response.type = MsgType::BULK;
             async_manager_.notifyResourceAvailable(stream_name, KeyType::STREAM);
             return bulkResponse(entry_id);
         }
@@ -652,7 +654,6 @@ void RedisServer::serveBlockedClients()
     }
 }
 
-
 bool RedisServer::executeBlockedRequest(std::shared_ptr<PendingRequest>& request)
 {
     auto client = request->client.lock();
@@ -684,6 +685,7 @@ bool RedisServer::executeBlockedRequest(std::shared_ptr<PendingRequest>& request
     return true;
 
 }
+*/
 
 void RedisServer::unblockTimedoutClients()
 {
@@ -696,6 +698,7 @@ void RedisServer::unblockTimedoutClients()
     }
 }
 
+/*
 CommandResult RedisServer::handleStartMulti(ClientConnection& client)
 {
     if(!client.isTransactionMode())
@@ -737,10 +740,11 @@ CommandResult RedisServer::handleDiscard(ClientConnection& client)
         return errorResponseMsg("ERR DISCARD without MULTI");
 }
 
-CommandResult RedisServer::handleWatch(const std::string& keyname/*, ClientConnection& client*/)
+CommandResult RedisServer::handleWatch(const std::string& keyname)
 {
     return simpleResponseMsg("OK");
 }
+*/
 
 RedisServer::~RedisServer()
 {

@@ -51,5 +51,8 @@ public:
 
     std::vector<std::shared_ptr<PendingRequest>> expireOverdueRequests();
 
+    static std::optional<Deadline> parseDeadline(const std::string& deadline_raw);
+    static std::optional<Deadline> parseDeadlineMs(const std::string& deadline_raw);
+
     int earliestClientTimoutMs();
 };

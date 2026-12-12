@@ -48,6 +48,22 @@ std::string RESPEncoder::encodeMsg(std::string msg, MsgType encode_type)
     return "";
 }
 
+std::string RESPEncoder::encodeResponse(const CommandResult& response)
+{
+    if(response.type == MsgType::ARRAY)
+    {
+        return RESPEncoder::encodeMsgArray(response.result_array);
+    }
+    if(response.type == MsgType::RAW)
+    {
+        return response.result;
+    }
+    else 
+    {
+        return RESPEncoder::encodeMsg(response.result, response.type);
+    }
+}
+
 std::string RESPEncoder::encodeMsgArray(const std::vector<std::string>& array)
 {
     std::string response = "*" + std::to_string(array.size()) + separator;
