@@ -349,7 +349,7 @@ CommandResult CommandProcessor::handleBLPop(const std::string& listname, ClientC
     if(response.isDeferred())
     {
         std::optional<Deadline> deadline = AsyncRequestManager::parseDeadline(deadline_raw);
-        async_manager_.registerNewRequest(client.getClientSharedRef(),"BLPOP", listname, {}, deadline);
+        async_manager_.registerNewRequest(client.getClientSharedRef(),listname,"BLPOP", {}, deadline);
     }
     return response;
 }
