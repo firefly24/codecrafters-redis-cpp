@@ -12,6 +12,7 @@
 #include "message_types.hpp"
 #include "resp_encoder.hpp"
 #include "resp_parser.hpp"
+#include "redis_server.hpp"
 
 ClientConnection::ClientConnection(int fd, RedisServer& server): client_fd(fd), 
                                                                  server_(server)
