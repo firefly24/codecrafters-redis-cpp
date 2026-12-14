@@ -86,10 +86,10 @@ inline CommandType toCommandType(const Command& command)
             {Command::XRANGE, CommandType::DATA},
             {Command::XREAD, CommandType::DATA},
             {Command::INCR, CommandType::DATA},
-            {Command::MULTI, CommandType::TRANSACTION},
-            {Command::EXEC, CommandType::TRANSACTION},
-            {Command::DISCARD, CommandType::TRANSACTION},
-            {Command::WATCH, CommandType::TRANSACTION}
+            {Command::MULTI, CommandType::CONTROL},
+            {Command::EXEC, CommandType::CONTROL},
+            {Command::DISCARD, CommandType::CONTROL},
+            {Command::WATCH, CommandType::CONTROL}
         };
     auto it = cmd_type_.find(command);
 
@@ -98,5 +98,5 @@ inline CommandType toCommandType(const Command& command)
 
 inline static bool isControlCommandType(const Command& command)
 {
-    return (toCommandType(command) == CommandType::TRANSACTION);
+    return (toCommandType(command) == CommandType::CONTROL);
 }

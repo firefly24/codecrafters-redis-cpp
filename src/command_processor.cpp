@@ -178,15 +178,15 @@ CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientC
         case Command::BLPOP:
         {            
             if(cmd.size() == 3)
-            {
                 return handleBLPop(cmd[1],client,cmd[2]);
-            }
+
             break;
         }
         case Command::TYPE:
         {
             if(cmd.size() == 2)
                 return handleGetType(cmd[1]);
+
             break;
         }
         case Command::XADD:
@@ -232,7 +232,7 @@ CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientC
         case Command::WATCH:
         {
             if(cmd.size() == 2)
-                return handleWatch(cmd[1]/*,client*/);
+                return handleWatch(cmd[1],client);
             break;
         }
         default:
@@ -240,7 +240,6 @@ CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientC
             return invalidResponseMsg();
         }
     }
-
     //std::cout << cmd[0] << std::endl;
     return invalidResponseMsg();
 }
@@ -287,13 +286,12 @@ CommandResult CommandProcessor::handleSetKey(const std::vector<std::string>& cmd
 CommandResult CommandProcessor::handleKeyIncrement(const std::string& keyname)
 {
     std::string result;
-
     DatabaseError error_code = db_.incrementValue(keyname, result);
 
     if(error_code == DatabaseError::NONE)
         return integerTypeResponseMsg(result);
-    else
-        return errorResponseMsg(db_err_msg_.at(error_code));
+    
+    return errorResponseMsg(db_err_msg_.at(error_code));
 }
 
 CommandResult CommandProcessor::handleListLength(const std::string& listname)
@@ -319,7 +317,6 @@ CommandResult CommandProcessor::handleListPush(bool front,const std::vector<std:
         if(list_size != -1)
         {
             async_manager_.notifyResourceAvailable(cmd[1],KeyType::LIST);
-
             return integerTypeResponseMsg(std::to_string(list_size));
         }
     }
@@ -504,8 +501,11 @@ CommandResult CommandProcessor::handleDiscard(ClientConnection& client)
         return errorResponseMsg("ERR DISCARD without MULTI");
 }
 
-CommandResult CommandProcessor::handleWatch(const std::string& keyname/*, ClientConnection& client*/)
+CommandResult CommandProcessor::handleWatch(const std::string& keyname, ClientConnection& client)
 {
+    if(client.isTransactionMode())
+        return errorResponseMsg("ERR WATCH inside MULTI is not allowed");
+    
     return simpleResponseMsg("OK");
 }
 

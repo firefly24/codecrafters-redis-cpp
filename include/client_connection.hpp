@@ -3,6 +3,7 @@
 #include <queue>
 #include <string>
 #include <memory>
+#include <unordered_map>
 #include <vector>
 #include <optional>
 
@@ -22,6 +23,7 @@ private:
     RedisServer &server_;
     std::shared_ptr<PendingRequest> pending_request_;
     std::optional<std::queue<CommandString>> queued_cmds_;
+    std::unordered_map<std::string, bool> watched_keys_;
 
     bool sendResponse(const std::string& response);
 
@@ -51,6 +53,8 @@ public:
     std::queue<CommandString> getTransactionQueue();
     bool discardTransaction();
     bool isTransactionMode() const;
+
+    void addWatchKey(const std::string& key_name);
 
     ~ClientConnection();
 

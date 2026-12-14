@@ -163,6 +163,15 @@ bool ClientConnection::isTransactionMode() const
     return queued_cmds_.has_value();
 }
 
+
+void ClientConnection::addWatchKey(const std::string& key_name)
+{
+    if(key_name.empty())
+        return;
+
+    watched_keys_[key_name] = true;
+}
+
 ClientConnection::~ClientConnection()
 {
     closeConnection();
