@@ -61,7 +61,7 @@ bool CommandProcessor::executeBlockedRequest(std::shared_ptr<PendingRequest>& re
 
     if( request->cmd == "BLPOP")
     {
-        response = handleListPop(request->key, true );
+        response = handleBlockingListPop(request->key );
     }
     else if (request->cmd == "XREAD") 
     {
@@ -93,7 +93,7 @@ CommandResult CommandProcessor::queueCommand(const std::vector<std::string>& cmd
     return response;
 }
 
-CommandResult CommandProcessor::processCommand( const std::vector<std::string>& cmd,ClientConnection& client)
+CommandResult CommandProcessor::processCommand( const CommandString& cmd,ClientConnection& client)
 {
     if(cmd.empty())
     {
@@ -108,7 +108,7 @@ CommandResult CommandProcessor::processCommand( const std::vector<std::string>& 
     return executeCommand(cmd,client);
 }
 
-CommandResult CommandProcessor::executeCommand(const std::vector<std::string>& cmd,ClientConnection& client)
+CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientConnection& client)
 {
     Command command = toCommand(cmd[0]);
     CommandResult response;
@@ -179,15 +179,16 @@ CommandResult CommandProcessor::executeCommand(const std::vector<std::string>& c
         {            
             if(cmd.size() == 3)
             {
-                response =  handleListPop(cmd[1],true,1);
+                response =  handleBlockingListPop(cmd[1]);
 
                 if(response.isDeferred())
                 {
-                    response.result = cmd[2];
+                    //response.result = cmd[2];
 
                     std::optional<Deadline> deadline = AsyncRequestManager::parseDeadline(cmd[2]);
                     async_manager_.registerNewRequest(client.getClientSharedRef(),cmd[1], cmd[0], {}, deadline);
                 }
+                return response;
             }
             break;
         }
@@ -200,32 +201,30 @@ CommandResult CommandProcessor::executeCommand(const std::vector<std::string>& c
         case Command::XADD:
         {
             if(cmd.size() >= 3)
-            {
                 return handleStreamAdd(cmd);
-            }
+            
             break;
         }
         case Command::XRANGE:
         {
             if(cmd.size() == 4)
-            {
                 return handleStreamRange(cmd);
-            }
+
             break;
         }
         case Command::XREAD:
         {
             if(cmd.size() >= 4)
-            {
                 return handleStreamReads(cmd,client.shared_from_this());
-            }
+
+            break;
         }
         case Command::INCR:
         {
             if(cmd.size() == 2)
-            {
                 return handleKeyIncrement(cmd[1]);
-            }
+
+            break;
         }
         case Command::MULTI:
         {
@@ -243,6 +242,7 @@ CommandResult CommandProcessor::executeCommand(const std::vector<std::string>& c
         {
             if(cmd.size() == 2)
                 return handleWatch(cmd[1]/*,client*/);
+            break;
         }
         default:
         {
@@ -359,6 +359,19 @@ CommandResult CommandProcessor::handleListPop(const std::string& listname,bool i
         if(is_blocking && (response.result_array.size() == 1) )
             return deferResponse();
     }
+    return response;
+}
+
+CommandResult CommandProcessor::handleBlockingListPop(const std::string& listname)
+{
+    CommandResult response;
+    response.result_array =  db_.popFront(listname,true,1);
+
+    if(!response.result_array.size())
+        return deferResponse();
+    
+    response.result_array.insert(response.result_array.begin(),listname);
+    response.type = MsgType::ARRAY;
     return response;
 }
 

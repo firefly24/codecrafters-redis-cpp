@@ -22,7 +22,7 @@
 
 RedisServer::RedisServer(): db_(), 
                             async_manager_(),
-                            cmd_handler_(db_,async_manager_)
+                            cmd_processor_(db_,async_manager_)
 {
     port = PORTNO;
     server_fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -168,7 +168,7 @@ void RedisServer::runEventLoop()
                 else
                 { 
                     if (async_manager_.hasUnblockableClients())
-                        cmd_handler_.serveBlockedClients();
+                        cmd_processor_.serveBlockedClients();
                 }
             }
             if (poll_fds[i].revents & (POLLERR | POLLHUP | POLLNVAL) ) 
@@ -179,7 +179,7 @@ void RedisServer::runEventLoop()
 
 CommandResult RedisServer::processCommand( const std::vector<std::string>& cmd,ClientConnection& client)
 {
-    return cmd_handler_.processCommand(cmd, client);
+    return cmd_processor_.processCommand(cmd, client);
 }
 
 void RedisServer::unblockTimedoutClients()

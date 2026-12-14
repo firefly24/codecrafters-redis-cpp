@@ -37,7 +37,7 @@ private:
     std::vector<std::shared_ptr<ClientConnection>> clients;
     Database db_;
     AsyncRequestManager async_manager_;
-    CommandProcessor cmd_handler_;
+    CommandProcessor cmd_processor_;
 
 
     int generateValidFds(std::vector<pollfd>& poll_fds);

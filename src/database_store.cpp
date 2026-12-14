@@ -153,8 +153,8 @@ std::vector<std::string> Database::popFront(const std::string& listname,bool app
 
     std::vector<std::string> elements = {};
 
-    if(append_listname)
-        elements.push_back(listname);
+   // if(append_listname)
+    //    elements.push_back(listname);
 
     auto it = lists.find(listname);
 

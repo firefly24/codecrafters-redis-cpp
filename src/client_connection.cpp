@@ -10,7 +10,6 @@
 #include "client_connection.hpp"
 #include "async/pending_request.hpp"
 #include "message_types.hpp"
-#include "redis_server.hpp"
 #include "resp_encoder.hpp"
 #include "resp_parser.hpp"
 

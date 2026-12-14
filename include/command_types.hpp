@@ -2,6 +2,9 @@
 
 #include <string>
 #include <unordered_map>
+#include <vector>
+
+using CommandString = std::vector<std::string>;
 
 enum class Command
 {
