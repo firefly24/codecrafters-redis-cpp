@@ -24,16 +24,17 @@ private:
     // List commands
     CommandResult handleListLength(const std::string& listname);
     CommandResult handleLeftRange(const std::string& listname,int start, int stop);
-    CommandResult handleListPop(const std::string& listname, bool is_blocking, int array_count =0);
+    CommandResult handleListPop(const std::string& listname,int array_count =1);
     CommandResult handleListPush(bool front,const std::vector<std::string>& cmd);
     CommandResult handleBlockingListPop(const std::string& listname);
+    CommandResult handleBLPop(const std::string& listname, ClientConnection& client,const std::string& deadline_raw);
 
     // Stream commands
     CommandResult handleStreamAdd(const std::vector<std::string>& cmd);
     CommandResult handleStreamRange(const std::vector<std::string>& cmd);
     CommandResult handleStreamReads(const std::vector<std::string>& cmd,std::shared_ptr<ClientConnection> client);
     CommandResult getStreamReadsArray(std::vector<std::string>& key_entries, bool is_blocking );
-    CommandResult handleBlockingStreamReads(const std::vector<std::string>& cmd);
+    //CommandResult handleBlockingStreamReads(const std::vector<std::string>& cmd);
 
     // Transaction commands
     CommandResult handleStartMulti(ClientConnection& client);

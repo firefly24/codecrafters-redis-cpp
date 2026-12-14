@@ -146,15 +146,12 @@ int Database::pushBack(const std::string& listname,const std::vector<std::string
     return list.size();
 }
 
-std::vector<std::string> Database::popFront(const std::string& listname,bool append_listname,int count)
+std::vector<std::string> Database::popFront(const std::string& listname,int count)
 {
     if(listname.empty())
         return {};
 
     std::vector<std::string> elements = {};
-
-   // if(append_listname)
-    //    elements.push_back(listname);
 
     auto it = lists.find(listname);
 
@@ -175,7 +172,6 @@ std::vector<std::string> Database::popFront(const std::string& listname,bool app
         key_types.erase(listname);
         lists.erase(it);
     }
-
     return elements;
 }
 

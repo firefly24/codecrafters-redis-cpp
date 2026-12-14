@@ -64,7 +64,7 @@ class Database
     // for list type
     int pushFront(const std::string& listname,const std::vector<std::string>& element);
     int pushBack(const std::string& listname,const std::vector<std::string>& element);
-    std::vector<std::string> popFront(const std::string& listname,bool append_listname = false,int count =1);
+    std::vector<std::string> popFront(const std::string& listname,int count =1);
     std::vector<std::string> getListRange(const std::string& list_name,int start,int stop);
     std::size_t getListSize(const std::string& listname);
 

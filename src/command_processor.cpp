@@ -61,7 +61,7 @@ bool CommandProcessor::executeBlockedRequest(std::shared_ptr<PendingRequest>& re
 
     if( request->cmd == "BLPOP")
     {
-        response = handleBlockingListPop(request->key );
+        response = handleBlockingListPop(request->key);
     }
     else if (request->cmd == "XREAD") 
     {
@@ -167,11 +167,11 @@ CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientC
             response.type = MsgType::EMPTY;
 
             if(cmd.size() == 2)
-                return handleListPop(cmd[1],false);
+                return handleListPop(cmd[1],1);
             if(cmd.size() == 3)
             {
                 int expected_multi_count = std::stoi(cmd[2]);
-                return handleListPop(cmd[1],false,expected_multi_count);
+                return handleListPop(cmd[1],expected_multi_count);
             }
             break;
         }
@@ -179,16 +179,7 @@ CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientC
         {            
             if(cmd.size() == 3)
             {
-                response =  handleBlockingListPop(cmd[1]);
-
-                if(response.isDeferred())
-                {
-                    //response.result = cmd[2];
-
-                    std::optional<Deadline> deadline = AsyncRequestManager::parseDeadline(cmd[2]);
-                    async_manager_.registerNewRequest(client.getClientSharedRef(),cmd[1], cmd[0], {}, deadline);
-                }
-                return response;
+                return handleBLPop(cmd[1],client,cmd[2]);
             }
             break;
         }
@@ -246,12 +237,12 @@ CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientC
         }
         default:
         {
-
+            return invalidResponseMsg();
         }
     }
 
     //std::cout << cmd[0] << std::endl;
-    return response;
+    return invalidResponseMsg();
 }
 
 CommandResult CommandProcessor::handleGetType(const std::string& keyname)
@@ -335,29 +326,30 @@ CommandResult CommandProcessor::handleListPush(bool front,const std::vector<std:
     return invalidResponseMsg();
 }
 
-CommandResult CommandProcessor::handleListPop(const std::string& listname,bool is_blocking,int array_count)
+CommandResult CommandProcessor::handleListPop(const std::string& listname,int array_count)
 {
     CommandResult response;
-    response.type = MsgType::EMPTY;
 
-    array_count = (is_blocking)?1:array_count;
-
-    response.result_array =  db_.popFront(listname,is_blocking,array_count);
+    response.result_array =  db_.popFront(listname,array_count);
 
     if(!response.result_array.size())
         return emptyResponse();
     
-    // single non-blocking pop
-    if(array_count == 0)
-    {
+    if(array_count == 1)
         return bulkResponse(response.result_array[0]);
-    }
-    else 
-    {
-        response.type = MsgType::ARRAY;
 
-        if(is_blocking && (response.result_array.size() == 1) )
-            return deferResponse();
+    response.type = MsgType::ARRAY;
+    return response;
+}
+
+CommandResult CommandProcessor::handleBLPop(const std::string& listname, ClientConnection& client,const std::string& deadline_raw)
+{
+    CommandResult response = handleBlockingListPop(listname);
+
+    if(response.isDeferred())
+    {
+        std::optional<Deadline> deadline = AsyncRequestManager::parseDeadline(deadline_raw);
+        async_manager_.registerNewRequest(client.getClientSharedRef(),"BLPOP", listname, {}, deadline);
     }
     return response;
 }
@@ -365,7 +357,7 @@ CommandResult CommandProcessor::handleListPop(const std::string& listname,bool i
 CommandResult CommandProcessor::handleBlockingListPop(const std::string& listname)
 {
     CommandResult response;
-    response.result_array =  db_.popFront(listname,true,1);
+    response.result_array =  db_.popFront(listname,1);
 
     if(!response.result_array.size())
         return deferResponse();
