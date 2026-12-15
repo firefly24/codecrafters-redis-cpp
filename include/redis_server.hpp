@@ -32,6 +32,7 @@ private:
 
     int server_fd{-1};
     int port{PORTNO};
+    bool is_replica;
     bool is_polling{false};
     struct sockaddr_in server_addr{};
     struct sockaddr_in client_addr{};
@@ -47,11 +48,13 @@ private:
     void unblockTimedoutClients();
 public:
 
-    explicit RedisServer(uint64_t portno);
+    explicit RedisServer(uint64_t portno, bool replica);
 
     bool launchServer();
 
     void runEventLoop();
+
+    bool isReplica();
 
     CommandResult processCommand(const std::vector<std::string>& cmd,ClientConnection& client);
 

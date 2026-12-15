@@ -20,10 +20,16 @@
 #include "message_types.hpp"
 
 
+bool RedisServer::isReplica()
+{
+    return is_replica;
+}
 
-RedisServer::RedisServer(uint64_t portno): db_(), 
+RedisServer::RedisServer(uint64_t portno, bool isreplica): 
+                            is_replica(isreplica),
+                            db_(), 
                             async_manager_(),
-                            cmd_processor_(db_,async_manager_)
+                            cmd_processor_(db_,async_manager_,*this)
 {
     port = (portno == 0)?PORTNO:portno;
     server_fd = socket(AF_INET, SOCK_STREAM, 0);

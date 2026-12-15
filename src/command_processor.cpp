@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <sys/types.h>
 #include "command_processor.hpp"
+#include "redis_server.hpp"
 
 
 static const std::unordered_map<DatabaseError,std::string> db_err_msg_ =
@@ -19,8 +20,10 @@ static const std::unordered_map<DatabaseError,std::string> db_err_msg_ =
 };
 
 
-CommandProcessor::CommandProcessor(Database& db, AsyncRequestManager& manager): db_(db),
-                                                                                async_manager_((manager))
+CommandProcessor::CommandProcessor( Database& db, 
+                                    AsyncRequestManager& manager,
+                                    RedisServer& server)
+: db_(db), async_manager_(manager), server_(server)
 {
 
 }
@@ -586,7 +589,10 @@ bool CommandProcessor::validateWatchedKeys(ClientConnection& client)
  {
     if(field == "replication")
     {
-        return bulkResponse("role:master");
+        if(server_.isReplica())
+            return bulkResponse("role:slave");
+        else
+            return bulkResponse("role::master");
     }
     return emptyResponse();
  }

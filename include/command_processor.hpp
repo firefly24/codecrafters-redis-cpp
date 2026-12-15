@@ -5,9 +5,7 @@
 #include "async/async_request_manager.hpp"
 #include "message_types.hpp"
 #include "command_types.hpp"
-#include <cstdint>
 #include <string>
-#include <unordered_map>
 
 class CommandProcessor
 {
@@ -15,6 +13,7 @@ class CommandProcessor
 private:
     Database& db_;
     AsyncRequestManager& async_manager_;
+    RedisServer& server_;
 
     CommandResult executeCommand(const CommandString& cmd,ClientConnection& client);
     CommandResult queueCommand(const CommandString& cmd,ClientConnection& client);
@@ -55,7 +54,7 @@ private:
 
 public:
 
-    CommandProcessor(Database& db, AsyncRequestManager& manager);
+    CommandProcessor(Database& db, AsyncRequestManager& manager, RedisServer& server);
 
     CommandResult processCommand(const CommandString& cmd,ClientConnection& client);
 

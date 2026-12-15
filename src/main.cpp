@@ -14,16 +14,10 @@
 int main(int argc, char **argv) {
 
   uint64_t port=0;
+  bool replica = false;
   // Flush after every std::cout / std::cerr
   std::cout << std::unitbuf;
   std::cerr << std::unitbuf;
-
-  /*
-  for(int i=0; i<argc; i++)
-  {
-    std::cout << i << ": " << argv[i] << std::endl;
-  }
-  */
 
   if(argc >2)
   {
@@ -32,7 +26,17 @@ int main(int argc, char **argv) {
       port = std::stoull(argv[2]);
     }
   }
-  RedisServer r_server(port);
+
+  if(argc > 4)
+  {
+    if(std::string(argv[3]) == "--replicaof")
+    {
+      replica = true;
+    }
+  }
+
+
+  RedisServer r_server(port,replica);
 
   if(!r_server.launchServer())
     return 1;
