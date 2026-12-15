@@ -56,6 +56,7 @@ public:
     bool isTransactionMode() const;
 
     void addWatchKey(const std::string& key_name,const uint64_t& version);
+    void clearWatchedKeys();
 
     std::unordered_map<std::string, uint64_t>& getWatchedKeys();
 

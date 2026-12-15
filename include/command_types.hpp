@@ -27,6 +27,7 @@ enum class Command
     EXEC,
     DISCARD,
     WATCH,
+    UNWATCH,
     UNKNOWN
 };
 
@@ -61,7 +62,8 @@ inline Command toCommand(const std::string& cmd_name)
             {"MULTI", Command::MULTI},
             {"EXEC", Command::EXEC},
             {"DISCARD",Command::DISCARD},
-            {"WATCH", Command::WATCH}
+            {"WATCH", Command::WATCH},
+            {"UNWATCH", Command::UNWATCH}
         };
     auto it = commands.find(cmd_name);
 
@@ -90,7 +92,8 @@ inline CommandType toCommandType(const Command& command)
             {Command::MULTI, CommandType::CONTROL},
             {Command::EXEC, CommandType::CONTROL},
             {Command::DISCARD, CommandType::CONTROL},
-            {Command::WATCH, CommandType::CONTROL}
+            {Command::WATCH, CommandType::CONTROL},
+            {Command::UNWATCH, CommandType::CONTROL}
         };
     auto it = cmd_type_.find(command);
 

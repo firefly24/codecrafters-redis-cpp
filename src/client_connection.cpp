@@ -146,7 +146,7 @@ std::queue<CommandString> ClientConnection::getTransactionQueue()
 
     auto commands = std::move(*queued_cmds_);
     queued_cmds_.reset();
-    watched_keys_.clear();
+    clearWatchedKeys();
 
     return commands;
 }
@@ -157,7 +157,7 @@ bool ClientConnection::discardTransaction()
         return false;
 
     queued_cmds_.reset();
-    watched_keys_.clear();
+    clearWatchedKeys();
     return true;
 }
 
@@ -174,6 +174,11 @@ void ClientConnection::addWatchKey(const std::string& key_name, const uint64_t& 
 
     watched_keys_[key_name] = version;
 
+}
+
+void ClientConnection::clearWatchedKeys()
+{
+    watched_keys_.clear();
 }
 
 std::unordered_map<std::string, uint64_t>& ClientConnection::getWatchedKeys()

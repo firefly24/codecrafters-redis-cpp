@@ -45,6 +45,7 @@ private:
     CommandResult handleMultiExec(ClientConnection& client);
     CommandResult handleDiscard(ClientConnection& client);
     CommandResult handleWatch(const std::vector<std::string>& keys , ClientConnection& client);
+    CommandResult handleUnwatch(ClientConnection& client);
 
     bool executeBlockedRequest(std::shared_ptr<PendingRequest>& request);
 

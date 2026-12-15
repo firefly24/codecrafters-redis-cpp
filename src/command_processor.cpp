@@ -520,10 +520,15 @@ CommandResult CommandProcessor::handleWatch(const std::vector<std::string>& keys
 
     for(auto& key: keys)
     {
-        //uint64_t version = db_.getKeyVersion(key);
         client.addWatchKey(key, db_.getKeyVersion(key));
     }
     
+    return simpleResponseMsg("OK");
+}
+
+CommandResult CommandProcessor::handleUnwatch(ClientConnection& client)
+{
+    client.clearWatchedKeys();
     return simpleResponseMsg("OK");
 }
 
