@@ -233,8 +233,12 @@ CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientC
         }
         case Command::WATCH:
         {
-            if(cmd.size() == 2)
-                return handleWatch(cmd[1],client);
+            if(cmd.size() >= 2)
+            {
+                std::vector<std::string> keys(cmd.begin()+1,cmd.end());
+
+                return handleWatch(keys,client);
+            }
             break;
         }
         default:
@@ -509,14 +513,16 @@ CommandResult CommandProcessor::handleDiscard(ClientConnection& client)
         return errorResponseMsg("ERR DISCARD without MULTI");
 }
 
-CommandResult CommandProcessor::handleWatch(const std::string& keyname, ClientConnection& client)
+CommandResult CommandProcessor::handleWatch(const std::vector<std::string>& keys, ClientConnection& client)
 {
     if(client.isTransactionMode())
         return errorResponseMsg("ERR WATCH inside MULTI is not allowed");
 
-    uint64_t version = db_.getKeyVersion(keyname);
-
-    client.addWatchKey(keyname, version);
+    for(auto& key: keys)
+    {
+        //uint64_t version = db_.getKeyVersion(key);
+        client.addWatchKey(key, db_.getKeyVersion(key));
+    }
     
     return simpleResponseMsg("OK");
 }
