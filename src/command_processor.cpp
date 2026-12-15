@@ -3,10 +3,11 @@
 #include "message_types.hpp"
 #include "resp_encoder.hpp"
 #include "client_connection.hpp"
-#include <cstdint>
 #include <sys/types.h>
 #include "command_processor.hpp"
 #include "redis_server.hpp"
+
+#include <string>
 
 
 static const std::unordered_map<DatabaseError,std::string> db_err_msg_ =
@@ -589,10 +590,7 @@ bool CommandProcessor::validateWatchedKeys(ClientConnection& client)
  {
     if(field == "replication")
     {
-        if(server_.isReplica())
-            return bulkResponse("role:slave");
-        else
-            return bulkResponse("role:master");
+        return bulkResponse(server_.getReplicationInfo());
     }
-    return emptyResponse();
+    return invalidResponseMsg();
  }

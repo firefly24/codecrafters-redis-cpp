@@ -22,11 +22,11 @@
 
 bool RedisServer::isReplica()
 {
-    return is_replica;
+    return is_replica_;
 }
 
 RedisServer::RedisServer(uint64_t portno, bool isreplica): 
-                            is_replica(isreplica),
+                            is_replica_(isreplica),
                             db_(), 
                             async_manager_(),
                             cmd_processor_(db_,async_manager_,*this)
@@ -47,6 +47,9 @@ RedisServer::RedisServer(uint64_t portno, bool isreplica):
         throw std::runtime_error("setsockopt failed");
         
     }
+
+    master_replid_ = "8371b4fb1155b71f4a04d3e1bc3e18c4a990aeeb";
+    master_repl_offset_ = 0;
 }
 
 bool RedisServer::launchServer()
@@ -199,6 +202,22 @@ void RedisServer::unblockTimedoutClients()
             client->handleResponse(NULL_RESPONSE);
     }
 }
+
+ std::string RedisServer::getReplicationInfo()
+ {
+    std::string response;
+
+    if(isReplica())
+        response = "role:slave";
+    else
+        response = "role:master";
+
+    response += "\r\n";// + "master_replid:" ;
+    response += "master_replid:" + master_replid_ + "\r\n";
+    response += "master_repl_offset:" + std::to_string(master_repl_offset_);
+
+    return response;
+ }
 
 RedisServer::~RedisServer()
 {

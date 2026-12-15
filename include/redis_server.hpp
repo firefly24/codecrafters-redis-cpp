@@ -32,7 +32,6 @@ private:
 
     int server_fd{-1};
     int port{PORTNO};
-    bool is_replica;
     bool is_polling{false};
     struct sockaddr_in server_addr{};
     struct sockaddr_in client_addr{};
@@ -41,6 +40,10 @@ private:
     AsyncRequestManager async_manager_;
     CommandProcessor cmd_processor_;
 
+    // replica related
+    bool is_replica_;
+    std::string master_replid_;
+    uint64_t master_repl_offset_;
 
     int generateValidFds(std::vector<pollfd>& poll_fds);
     bool connectNonBlockingClient();
@@ -55,6 +58,8 @@ public:
     void runEventLoop();
 
     bool isReplica();
+
+    std::string getReplicationInfo();
 
     CommandResult processCommand(const std::vector<std::string>& cmd,ClientConnection& client);
 

@@ -14,15 +14,12 @@ uint64_t Database::assignNewKeyVersion()
 
 uint64_t Database::getKeyVersion(const std::string& keyname)
 {
+    expireKey(keyname);
+
     auto it = strings.find(keyname);
 
-    if(it == strings.end())
-    {
-        // reserve version 0 for only those watched keys that don't exist yet
-        return 0;
-    }
-
-    return it->second.version;
+    // reserve version 0 for only those watched keys that don't exist yet
+    return (it == strings.end())?0:it->second.version;
 }
 
 bool Database::expireKey(const std::string& key)
