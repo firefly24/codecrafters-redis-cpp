@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <stdio.h>
 #include <cstdlib>
 #include <netinet/in.h>
@@ -46,7 +47,7 @@ private:
     void unblockTimedoutClients();
 public:
 
-    explicit RedisServer();
+    explicit RedisServer(uint64_t portno);
 
     bool launchServer();
 

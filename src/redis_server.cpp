@@ -1,4 +1,5 @@
 #include <cstddef>
+#include <cstdint>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -20,11 +21,11 @@
 
 
 
-RedisServer::RedisServer(): db_(), 
+RedisServer::RedisServer(uint64_t portno): db_(), 
                             async_manager_(),
                             cmd_processor_(db_,async_manager_)
 {
-    port = PORTNO;
+    port = (portno == 0)?PORTNO:portno;
     server_fd = socket(AF_INET, SOCK_STREAM, 0);
     if (server_fd < 0) {
         std::cerr << "Failed to create server socket\n";
