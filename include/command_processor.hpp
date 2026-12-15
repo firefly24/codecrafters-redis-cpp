@@ -47,6 +47,8 @@ private:
     CommandResult handleWatch(const std::vector<std::string>& keys , ClientConnection& client);
     CommandResult handleUnwatch(ClientConnection& client);
 
+    CommandResult handleServerInfo(const std::string& field);
+
     bool executeBlockedRequest(std::shared_ptr<PendingRequest>& request);
 
     bool validateWatchedKeys(ClientConnection& client);

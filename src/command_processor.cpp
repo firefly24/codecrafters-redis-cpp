@@ -245,6 +245,13 @@ CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientC
         {
             return handleUnwatch(client);
         }
+        case Command::INFO:
+        {
+            if(cmd.size() > 1)
+                return handleServerInfo(cmd[1]);
+
+            break;
+        }
         default:
         {
             return invalidResponseMsg();
@@ -574,3 +581,12 @@ bool CommandProcessor::validateWatchedKeys(ClientConnection& client)
     }
     return true;
 }
+
+ CommandResult CommandProcessor::handleServerInfo(const std::string& field)
+ {
+    if(field == "replication")
+    {
+        return bulkResponse("role:master");
+    }
+    return emptyResponse();
+ }
