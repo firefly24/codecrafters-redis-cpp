@@ -241,6 +241,10 @@ CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientC
             }
             break;
         }
+        case Command::UNWATCH:
+        {
+            return handleUnwatch(client);
+        }
         default:
         {
             return invalidResponseMsg();
