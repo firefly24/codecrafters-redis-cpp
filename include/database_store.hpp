@@ -1,6 +1,7 @@
 #pragma once 
 
 #include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <string>
 #include <unordered_map>
@@ -32,6 +33,7 @@ using ListRecord = std::deque<std::string>;
 
 struct StringRecord{
     std::string value;
+    uint64_t version{0};
     std::optional<std::chrono::steady_clock::time_point> expiry;
 };
 
@@ -45,21 +47,27 @@ class Database
     KeyMap<StringRecord> strings;
     KeyMap<ListRecord> lists;
     KeyMap<Stream> streams;
+
+    // key versioning
+    uint64_t global_version_{0};
  
     bool expireKey(const std::string& key);
-    
+
+    uint64_t assignNewKeyVersion();
+
  public:
 
+    uint64_t getKeyVersion(const std::string& keyname);
     // TODO import all operation functions once structure is finalized
 
     // Bookkeeping for key types
     std::string getKeyType(const std::string& keyname);
     void setKeyType(const std::string& keyname, KeyType type);
-    DatabaseError incrementValue(const std::string& key,std::string& value);
 
     // For String types
     bool getValue(const std::string& key, std::string& value);
     void setValue(const std::string& key,const std::string& value, int expiry = -1, ExpiryTimeUnit unit = ExpiryTimeUnit::MILLISECONDS);
+    DatabaseError incrementValue(const std::string& key,std::string& value);
 
     // for list type
     int pushFront(const std::string& listname,const std::vector<std::string>& element);

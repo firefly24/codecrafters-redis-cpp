@@ -6,6 +6,22 @@
 #include <limits>
 #include <string>
 
+
+uint64_t Database::assignNewKeyVersion()
+{
+    return ++global_version_;
+}
+
+uint64_t Database::getKeyVersion(const std::string& keyname)
+{
+    auto it = strings.find(keyname);
+
+    if(it == strings.end())
+        return 0;
+
+    return it->second.version;
+}
+
 bool Database::expireKey(const std::string& key)
 {
     auto it = strings.find(key);
@@ -65,6 +81,7 @@ bool Database::getValue(const std::string& key, std::string& value)
     value = it->second.value;
     return true;
 }
+
 void Database::setValue(const std::string& key,const std::string& value, 
             int expiry, 
             ExpiryTimeUnit unit)
@@ -74,6 +91,7 @@ void Database::setValue(const std::string& key,const std::string& value,
 
     StringRecord record;
     record.value = value;
+    record.version = assignNewKeyVersion();
 
     if(expiry != -1)
     {
@@ -83,6 +101,7 @@ void Database::setValue(const std::string& key,const std::string& value,
             record.expiry = std::chrono::steady_clock::now() + std::chrono::seconds(expiry);
     }
     strings[key] = std::move(record);
+
     setKeyType(key, KeyType::STRING);
 }
 

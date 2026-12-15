@@ -76,3 +76,8 @@ static CommandResult bulkResponse(const std::string& response)
 {
     return CommandResult(MsgType::BULK, std::move(response));
 }
+
+static CommandResult nullResponse()
+{
+    return CommandResult(MsgType::NULL_ARRAY);
+}

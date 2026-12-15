@@ -1,4 +1,5 @@
 #include <cerrno>
+#include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <unistd.h>
@@ -164,12 +165,17 @@ bool ClientConnection::isTransactionMode() const
 }
 
 
-void ClientConnection::addWatchKey(const std::string& key_name)
+void ClientConnection::addWatchKey(const std::string& key_name, const uint64_t& version)
 {
     if(key_name.empty())
         return;
 
     watched_keys_[key_name] = true;
+}
+
+std::unordered_map<std::string, uint64_t>& ClientConnection::getWatchedKeys()
+{
+    return watched_keys_;
 }
 
 ClientConnection::~ClientConnection()

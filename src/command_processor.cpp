@@ -3,6 +3,8 @@
 #include "message_types.hpp"
 #include "resp_encoder.hpp"
 #include "client_connection.hpp"
+#include <cstdint>
+#include <sys/types.h>
 #include "command_processor.hpp"
 
 
@@ -474,6 +476,12 @@ CommandResult CommandProcessor::handleMultiExec(ClientConnection& client)
 {    
     if(client.isTransactionMode())
     {
+        if(!validateWatchedKeys(client))
+        {
+            client.discardTransaction();
+            return nullResponse();
+        }
+
         std::vector<std::string> encoded_responses;
         std::queue<CommandString> commands = client.getTransactionQueue();
 
@@ -505,6 +513,10 @@ CommandResult CommandProcessor::handleWatch(const std::string& keyname, ClientCo
 {
     if(client.isTransactionMode())
         return errorResponseMsg("ERR WATCH inside MULTI is not allowed");
+
+    uint64_t version = db_.getKeyVersion(keyname);
+
+    client.addWatchKey(keyname, version);
     
     return simpleResponseMsg("OK");
 }
@@ -534,4 +546,16 @@ CommandResult CommandProcessor::getStreamReadsArray(std::vector<std::string>& ke
         stream_results.push_back(std::move(result));
     }
     return rawResponseMsg(RESPEncoder::encodeRawArray(stream_results));
+}
+
+bool CommandProcessor::validateWatchedKeys(ClientConnection& client)
+{
+    auto& watched_keys = client.getWatchedKeys();
+
+    for(auto& [key,version]: watched_keys)
+    {
+        if(db_.getKeyVersion(key) != version)
+            return false;
+    }
+    return true;
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <queue>
 #include <string>
 #include <memory>
@@ -23,7 +24,7 @@ private:
     RedisServer &server_;
     std::shared_ptr<PendingRequest> pending_request_;
     std::optional<std::queue<CommandString>> queued_cmds_;
-    std::unordered_map<std::string, bool> watched_keys_;
+    std::unordered_map<std::string, uint64_t> watched_keys_;
 
     bool sendResponse(const std::string& response);
 
@@ -54,7 +55,9 @@ public:
     bool discardTransaction();
     bool isTransactionMode() const;
 
-    void addWatchKey(const std::string& key_name);
+    void addWatchKey(const std::string& key_name,const uint64_t& version);
+
+    std::unordered_map<std::string, uint64_t>& getWatchedKeys();
 
     ~ClientConnection();
 

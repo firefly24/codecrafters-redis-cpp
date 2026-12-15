@@ -32,7 +32,8 @@ enum class Command
 
 enum class CommandType
 {
-    DATA,
+    DATA_READS,
+    DATA_MODIFY,
     CONTROL,
     TRANSACTION,
     UNKNOWN
@@ -71,21 +72,21 @@ inline CommandType toCommandType(const Command& command)
 {
     static const std::unordered_map<Command,CommandType> cmd_type_ = 
         {
-            {Command::PING, CommandType::DATA},
-            {Command::ECHO, CommandType::DATA},
-            {Command::GET,CommandType::DATA},
-            {Command::SET, CommandType::DATA},
-            {Command::RPUSH, CommandType::DATA},
-            {Command::LPUSH,CommandType::DATA},
-            {Command::LRANGE, CommandType::DATA},
-            {Command::LLEN, CommandType::DATA},
-            {Command::LPOP, CommandType::DATA},
-            {Command::BLPOP, CommandType::DATA},
-            {Command::TYPE, CommandType::DATA},
-            {Command::XADD, CommandType::DATA},
-            {Command::XRANGE, CommandType::DATA},
-            {Command::XREAD, CommandType::DATA},
-            {Command::INCR, CommandType::DATA},
+            {Command::PING, CommandType::DATA_READS},
+            {Command::ECHO, CommandType::DATA_READS},
+            {Command::GET,CommandType::DATA_READS},
+            {Command::SET, CommandType::DATA_MODIFY},
+            {Command::INCR, CommandType::DATA_MODIFY},
+            {Command::RPUSH, CommandType::DATA_MODIFY},
+            {Command::LPUSH,CommandType::DATA_MODIFY},
+            {Command::LRANGE, CommandType::DATA_READS},
+            {Command::LLEN, CommandType::DATA_READS},
+            {Command::LPOP, CommandType::DATA_MODIFY},
+            {Command::BLPOP, CommandType::DATA_MODIFY},
+            {Command::TYPE, CommandType::DATA_READS},
+            {Command::XADD, CommandType::DATA_MODIFY},
+            {Command::XRANGE, CommandType::DATA_READS},
+            {Command::XREAD, CommandType::DATA_READS},
             {Command::MULTI, CommandType::CONTROL},
             {Command::EXEC, CommandType::CONTROL},
             {Command::DISCARD, CommandType::CONTROL},

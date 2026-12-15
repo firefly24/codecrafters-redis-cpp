@@ -1,9 +1,13 @@
 #pragma once
 
+#include "client_connection.hpp"
 #include "database_store.hpp"
 #include "async/async_request_manager.hpp"
 #include "message_types.hpp"
 #include "command_types.hpp"
+#include <cstdint>
+#include <string>
+#include <unordered_map>
 
 class CommandProcessor
 {
@@ -43,6 +47,8 @@ private:
     CommandResult handleWatch(const std::string& keyname , ClientConnection& client);
 
     bool executeBlockedRequest(std::shared_ptr<PendingRequest>& request);
+
+    bool validateWatchedKeys(ClientConnection& client);
 
 public:
 
