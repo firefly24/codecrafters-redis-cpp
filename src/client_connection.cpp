@@ -146,6 +146,7 @@ std::queue<CommandString> ClientConnection::getTransactionQueue()
 
     auto commands = std::move(*queued_cmds_);
     queued_cmds_.reset();
+    watched_keys_.clear();
 
     return commands;
 }
@@ -156,6 +157,7 @@ bool ClientConnection::discardTransaction()
         return false;
 
     queued_cmds_.reset();
+    watched_keys_.clear();
     return true;
 }
 
