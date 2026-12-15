@@ -172,7 +172,8 @@ void ClientConnection::addWatchKey(const std::string& key_name, const uint64_t& 
     if(key_name.empty())
         return;
 
-    watched_keys_[key_name] = true;
+    watched_keys_[key_name] = version;
+
 }
 
 std::unordered_map<std::string, uint64_t>& ClientConnection::getWatchedKeys()
