@@ -592,7 +592,7 @@ bool CommandProcessor::validateWatchedKeys(ClientConnection& client)
         if(server_.isReplica())
             return bulkResponse("role:slave");
         else
-            return bulkResponse("role::master");
+            return bulkResponse("role:master");
     }
     return emptyResponse();
  }
