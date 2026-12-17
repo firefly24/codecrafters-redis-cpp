@@ -8,7 +8,6 @@
 #include <cerrno>
 #include <fcntl.h>
 #include <string>
-#include <sys/_types/_ssize_t.h>
 #include <sys/fcntl.h>
 #include <sys/poll.h>
 #include <sys/socket.h>
