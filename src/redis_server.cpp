@@ -143,6 +143,17 @@ bool RedisServer::connectToMaster()
 
     //std::cout << response << std::endl;
 
+    std::vector<std::string> psync_cmd = {"PSYNC", "?", "-1"};
+
+    encoded_msg = RESPEncoder::encodeMsgArray(psync_cmd);
+
+    if(!sentToMaster(encoded_msg))
+        return false;
+    if(!receiveFromMaster(response))
+        return false;
+
+    //return true;
+
     return true;
 }
 
