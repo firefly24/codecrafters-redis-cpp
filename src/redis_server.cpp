@@ -365,6 +365,12 @@ void RedisServer::unblockTimedoutClients()
     return response;
  }
 
+
+std::string RedisServer::getMasterReplId()
+{
+    return master_replid_;
+}
+
 RedisServer::~RedisServer()
 {
     if(server_fd >= 0)

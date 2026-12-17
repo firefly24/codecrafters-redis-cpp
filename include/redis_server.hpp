@@ -69,6 +69,8 @@ public:
 
     bool isReplica();
 
+    std::string getMasterReplId();
+
     std::string getReplicationInfo();
 
     CommandResult processCommand(const std::vector<std::string>& cmd,ClientConnection& client);

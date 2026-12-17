@@ -257,7 +257,18 @@ CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientC
             break;
         }
         case Command::REPLCONF:
+        {
             return simpleResponseMsg("OK");
+        }
+        case Command::PSYNC:
+        {
+            if(cmd.size() == 3)
+            {
+                if( (cmd[1] == "?") && (cmd[2] == "-1") )
+                    return handlePsync();
+            }
+            break;
+        }
         default:
         {
             return invalidResponseMsg();
@@ -595,4 +606,10 @@ bool CommandProcessor::validateWatchedKeys(ClientConnection& client)
         return bulkResponse(server_.getReplicationInfo());
     }
     return invalidResponseMsg();
+ }
+
+ CommandResult CommandProcessor::handlePsync()
+ {
+    std::string result = "FULLRESYNC " + server_.getMasterReplId() + " 0";
+    return simpleResponseMsg(result);
  }

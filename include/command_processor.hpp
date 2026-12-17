@@ -47,6 +47,7 @@ private:
     CommandResult handleUnwatch(ClientConnection& client);
 
     CommandResult handleServerInfo(const std::string& field);
+    CommandResult handlePsync();
 
     bool executeBlockedRequest(std::shared_ptr<PendingRequest>& request);
 
