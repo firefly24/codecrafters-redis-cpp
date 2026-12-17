@@ -53,6 +53,9 @@ RedisServer::RedisServer(uint64_t portno, bool isreplica,std::string master_host
         
     }
 
+    if(master_host == "localhost")
+        master_host_ = "127.0.0.1";
+
     master_replid_ = "8371b4fb1155b71f4a04d3e1bc3e18c4a990aeeb";
     master_repl_offset_ = 0;
     
@@ -75,19 +78,23 @@ bool RedisServer::connectToMaster()
         return false;
     }
 
-    for(struct addrinfo* addr; addr!= nullptr; addr = addr->ai_next)
+    //std::cout << status << std::endl;
+
+    for(struct addrinfo* addr = results; addr!= nullptr; addr = addr->ai_next)
     {
         master_fd_ = socket(addr->ai_family, addr->ai_socktype, addr->ai_protocol);
 
         if(master_fd_ < 0)
             continue;
 
-        if(connect(master_fd_, addr->ai_addr,addr->ai_addrlen))
+        if(connect(master_fd_, addr->ai_addr,addr->ai_addrlen) == 0)
             break;
 
         close(master_fd_);
         master_fd_ = -1;
     }
+
+    //std::cout << master_fd_ << std::endl;
 
     freeaddrinfo(results);
 

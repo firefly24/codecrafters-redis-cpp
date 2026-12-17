@@ -43,6 +43,8 @@ int main(int argc, char **argv) {
       master_host = master_address.substr(0,pos);
       std::string host_port = master_address.substr(pos+1);
       master_port = std::stoull(host_port);
+
+      //std::cout << master_host << "  " << host_port <<std::endl;
       replica = true;
     }
   }
