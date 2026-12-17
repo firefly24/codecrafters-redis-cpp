@@ -152,6 +152,7 @@ bool RedisServer::connectToMaster()
     if(!receiveFromMaster(response))
         return false;
 
+    //std::cout << response << std::endl;
     //return true;
 
     return true;
