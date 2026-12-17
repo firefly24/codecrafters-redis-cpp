@@ -133,9 +133,8 @@ bool RedisServer::connectToMaster()
 
     // send REPL config command 2 now :
     std::vector<std::string> repl_conf_cmd2 = {"REPLCONF", "capa", "psync2"};
-    repl_conf_cmd1.push_back(std::to_string(port));
 
-    encoded_msg = RESPEncoder::encodeMsgArray(repl_conf_cmd1);
+    encoded_msg = RESPEncoder::encodeMsgArray(repl_conf_cmd2);
             
     if(!sentToMaster(encoded_msg))
         return false;
