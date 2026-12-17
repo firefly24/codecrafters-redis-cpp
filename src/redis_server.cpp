@@ -119,8 +119,8 @@ bool RedisServer::connectToMaster()
     //std::cout << response << std::endl;
 
     // send REPL config command 1 now :
-    std::vector<std::string> repl_conf_cmd1 = {"REPLCONF", "listening-port"};
-    repl_conf_cmd1.push_back(std::to_string(port));
+    std::vector<std::string> repl_conf_cmd1 = {"REPLCONF", "listening-port",std::to_string(port)};
+    //repl_conf_cmd1.push_back(std::to_string(port));
 
     std::string encoded_msg = RESPEncoder::encodeMsgArray(repl_conf_cmd1);
             
