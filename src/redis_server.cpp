@@ -3,11 +3,13 @@
 #include <iostream>
 #include <memory>
 #include <netdb.h>
+#include <ostream>
 #include <stdexcept>
 #include <poll.h>
 #include <cerrno>
 #include <fcntl.h>
 #include <string>
+#include <sys/_types/_ssize_t.h>
 #include <sys/fcntl.h>
 #include <sys/poll.h>
 #include <sys/socket.h>
@@ -20,6 +22,8 @@
 #include "client_connection.hpp"
 #include "database_store.hpp"
 #include "message_types.hpp"
+#include "resp_encoder.hpp"
+#include "resp_parser.hpp"
 
 
 bool RedisServer::isReplica()
@@ -101,11 +105,82 @@ bool RedisServer::connectToMaster()
     if(master_fd_ < 0)
         return false;
 
-    const std::string ping_msg = "*1\r\n$4\r\nPING\r\n";
+    std::string ping_msg = "*1\r\n$4\r\nPING\r\n";
+    std::string response;
 
-    ssize_t sent = send(master_fd_,ping_msg.data(),ping_msg.size(),0);
+    // send and validate PING msg first
+    if(!sentToMaster(ping_msg))
+        return false;
 
-    return (sent == static_cast<ssize_t>(ping_msg.size()));
+    if(!receiveFromMaster(response))
+        return false;
+
+    if( response != "+PONG\r\n")
+        return false;
+
+    //std::cout << response << std::endl;
+
+    // send REPL config command 1 now :
+    std::vector<std::string> repl_conf_cmd1 = {"REPLCONF", "listening_port"};
+    repl_conf_cmd1.push_back(std::to_string(port));
+
+    std::string encoded_msg = RESPEncoder::encodeMsgArray(repl_conf_cmd1);
+            
+    if(!sentToMaster(encoded_msg))
+        return false;
+    if(!receiveFromMaster(response) || (response != "+OK\r\n") )
+        return false;
+
+    //std::cout << response << std::endl;
+
+    // send REPL config command 2 now :
+    std::vector<std::string> repl_conf_cmd2 = {"REPLCONF", "capa", "psync2"};
+    repl_conf_cmd1.push_back(std::to_string(port));
+
+    encoded_msg = RESPEncoder::encodeMsgArray(repl_conf_cmd1);
+            
+    if(!sentToMaster(encoded_msg))
+        return false;
+    if(!receiveFromMaster(response) || (response != "+OK\r\n") )
+        return false;
+
+    //std::cout << response << std::endl;
+
+    return true;
+}
+
+
+bool RedisServer::sentToMaster(const std::string& encoded_msg)
+{
+    if(master_fd_ < 0)
+        return false;
+
+    ssize_t sent = send(master_fd_,encoded_msg.data(),encoded_msg.size(),0);
+
+    return (sent == static_cast<ssize_t>(encoded_msg.size()));
+}
+
+bool RedisServer::receiveFromMaster(std::string& response)
+{
+    char buffer[1024];
+    ssize_t received = recv(master_fd_,buffer,sizeof(buffer),0);
+
+    //std::cout << received << "  " << buffer << std::endl;
+
+    if( received ==0 )
+        return false;
+
+    if(received < 0 )
+    {
+        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+            return true;
+
+        std::cerr << "Receive failed!" << std::endl;
+            return false;
+    }
+
+    response = std::string(buffer);
+    return true;
 }
 
 bool RedisServer::launchServer()

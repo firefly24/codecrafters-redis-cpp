@@ -29,6 +29,7 @@ enum class Command
     WATCH,
     UNWATCH,
     INFO,
+    REPLCONF,
     UNKNOWN
 };
 
@@ -66,6 +67,7 @@ inline Command toCommand(const std::string& cmd_name)
             {"DISCARD",Command::DISCARD},
             {"WATCH", Command::WATCH},
             {"UNWATCH", Command::UNWATCH},
+            {"REPLCONF", Command::REPLCONF},
             {"INFO", Command::INFO}
         };
     auto it = commands.find(cmd_name);
@@ -97,7 +99,8 @@ inline CommandType toCommandType(const Command& command)
             {Command::DISCARD, CommandType::CONTROL},
             {Command::WATCH, CommandType::CONTROL},
             {Command::UNWATCH, CommandType::CONTROL},
-            {Command::INFO, CommandType::CONFIG}
+            {Command::INFO, CommandType::CONFIG},
+            {Command::REPLCONF, CommandType::CONFIG}
         };
     auto it = cmd_type_.find(command);
 

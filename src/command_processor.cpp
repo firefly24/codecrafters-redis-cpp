@@ -256,6 +256,8 @@ CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientC
 
             break;
         }
+        case Command::REPLCONF:
+            return simpleResponseMsg("OK");
         default:
         {
             return invalidResponseMsg();

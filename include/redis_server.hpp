@@ -55,6 +55,9 @@ private:
 
     void unblockTimedoutClients();
     bool connectToMaster();
+
+    bool sentToMaster(const std::string& msg);
+    bool receiveFromMaster(std::string& expected_response);
     
 public:
 
