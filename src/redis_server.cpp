@@ -188,7 +188,7 @@ bool RedisServer::receiveFromMaster(std::string& response)
             return false;
     }
 
-    response = std::string(buffer);
+    response.assign(buffer,received);
     return true;
 }
 
