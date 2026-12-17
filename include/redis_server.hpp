@@ -45,13 +45,20 @@ private:
     std::string master_replid_;
     uint64_t master_repl_offset_;
 
+    // master-slave related
+    std::string master_host_;
+    uint64_t master_port_;
+    int master_fd_;
+
     int generateValidFds(std::vector<pollfd>& poll_fds);
     bool connectNonBlockingClient();
 
     void unblockTimedoutClients();
+    bool connectToMaster();
+    
 public:
 
-    explicit RedisServer(uint64_t portno, bool replica);
+    explicit RedisServer(uint64_t portno, bool replica, std::string master_host, uint64_t master_port);
 
     bool launchServer();
 

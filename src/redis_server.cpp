@@ -2,13 +2,16 @@
 #include <cstdint>
 #include <iostream>
 #include <memory>
+#include <netdb.h>
 #include <stdexcept>
 #include <poll.h>
 #include <cerrno>
 #include <fcntl.h>
 #include <string>
+#include <sys/_types/_ssize_t.h>
 #include <sys/fcntl.h>
 #include <sys/poll.h>
+#include <sys/socket.h>
 #include <vector>
 #include <cctype>
 
@@ -25,8 +28,11 @@ bool RedisServer::isReplica()
     return is_replica_;
 }
 
-RedisServer::RedisServer(uint64_t portno, bool isreplica): 
+RedisServer::RedisServer(uint64_t portno, bool isreplica,std::string master_host, uint64_t master_port): 
                             is_replica_(isreplica),
+                            master_host_(master_host),
+                            master_port_(master_port),
+                            master_fd_(-1),
                             db_(), 
                             async_manager_(),
                             cmd_processor_(db_,async_manager_,*this)
@@ -50,6 +56,50 @@ RedisServer::RedisServer(uint64_t portno, bool isreplica):
 
     master_replid_ = "8371b4fb1155b71f4a04d3e1bc3e18c4a990aeeb";
     master_repl_offset_ = 0;
+    
+}
+
+bool RedisServer::connectToMaster()
+{
+    struct addrinfo* results = nullptr;
+    struct addrinfo hints{};
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+
+    std::string port_name = std::to_string(master_port_);
+
+    int status = getaddrinfo(master_host_.c_str(),port_name.c_str(), &hints, &results);
+
+    if(status != 0)
+    {
+        std::cerr << "failed to resolve host address: " << gai_strerror(status) << std::endl;
+        return false;
+    }
+
+    for(struct addrinfo* addr; addr!= nullptr; addr = addr->ai_next)
+    {
+        master_fd_ = socket(addr->ai_family, addr->ai_socktype, addr->ai_protocol);
+
+        if(master_fd_ < 0)
+            continue;
+
+        if(connect(master_fd_, addr->ai_addr,addr->ai_addrlen))
+            break;
+
+        close(master_fd_);
+        master_fd_ = -1;
+    }
+
+    freeaddrinfo(results);
+
+    if(master_fd_ < 0)
+        return false;
+
+    const std::string ping_msg = "*1\r\n$4\r\nPING\r\n";
+
+    ssize_t sent = send(master_fd_,ping_msg.data(),ping_msg.size(),0);
+
+    return (sent == static_cast<ssize_t>(ping_msg.size()));
 }
 
 bool RedisServer::launchServer()
@@ -61,6 +111,12 @@ bool RedisServer::launchServer()
     if (bind(server_fd, (struct sockaddr *) &server_addr, sizeof(server_addr)) != 0) 
     {
         std::cerr << "Failed to bind to port 6379\n";
+        return false;
+    }
+
+    if( is_replica_ && !connectToMaster() )
+    {
+        std::cerr << "connect to master failed" << std::endl;
         return false;
     }
   
@@ -223,4 +279,7 @@ RedisServer::~RedisServer()
 {
     if(server_fd >= 0)
         close(server_fd);
+
+    if(master_fd_ >= 0)
+        close(master_fd_);
 }
