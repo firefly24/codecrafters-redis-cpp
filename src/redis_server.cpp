@@ -9,7 +9,6 @@
 #include <cerrno>
 #include <fcntl.h>
 #include <string>
-#include <sys/_types/_ssize_t.h>
 #include <sys/fcntl.h>
 #include <sys/poll.h>
 #include <sys/socket.h>
@@ -23,7 +22,6 @@
 #include "database_store.hpp"
 #include "message_types.hpp"
 #include "resp_encoder.hpp"
-#include "resp_parser.hpp"
 
 
 bool RedisServer::isReplica()
