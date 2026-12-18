@@ -34,7 +34,7 @@ private:
     
     ConnectionType conn_type_;
 
-    bool is_replica_;
+    //bool is_replica_;
 
     // transaction handling state
     std::shared_ptr<PendingRequest> pending_request_;
@@ -52,11 +52,12 @@ public:
     bool setAsReplica();
     bool setAsMaster();
 
-    bool isReplica();
-    bool isMaster();
-    bool isRegularClient();
+    bool isReplica() const;
+    bool isMaster() const;
+    bool isRegularClient() const;
+    ConnectionType getConnectionType() const;
 
-    explicit ClientConnection(int fd, RedisServer& server);
+    explicit ClientConnection(int fd, RedisServer& server,ConnectionType type = ConnectionType::CLIENT);
 
     bool serveRequest();
     bool handleResponse(const CommandResult& response);

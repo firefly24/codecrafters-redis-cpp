@@ -2,6 +2,7 @@
 
 #include "client_connection.hpp"
 #include <cstddef>
+#include <memory>
 #include <string> 
 
 static const std::string hex_rdb_snaphot = "524544495330303131fa097265646973"
@@ -27,8 +28,6 @@ private:
     uint64_t master_port_;
     int master_fd_;
 
-    std::shared_ptr<ClientConnection> replica;
-
     bool sentToMaster(const std::string& msg);
     bool receiveFromMaster(std::string& expected_response);
 
@@ -41,10 +40,14 @@ public:
     bool performHandshake();
     bool receiveRDBSnapshot();
 
+    int getMasterFd();
+
     std::string getRDBSnapshot();
 
-    bool setReplica(ClientConnection& client);
+    //bool setReplica(ClientConnection& client);
     bool sendToReplica(const std::vector<std::string>& cmd);
+
+    std::weak_ptr<ClientConnection> replica;
 
     bool hasReplica();
 
@@ -55,6 +58,8 @@ public:
     std::string getReplicationInfo() const;
 
     bool sendFullResync(ClientConnection& client);
+
+    bool registerReplicaServer(std::shared_ptr<ClientConnection> client);
 
     ~ReplicationManager();
 };

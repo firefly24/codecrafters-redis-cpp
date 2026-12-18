@@ -17,10 +17,14 @@
 #include "resp_parser.hpp"
 #include "redis_server.hpp"
 
-ClientConnection::ClientConnection(int fd, RedisServer& server): client_fd(fd), 
-                                                                 server_(server)
+ClientConnection::ClientConnection( int fd, 
+                                    RedisServer& server,
+                                    ConnectionType type)
+    :   client_fd(fd), 
+        server_(server),
+        conn_type_(type)
 {
-    conn_type_ = ConnectionType::CLIENT;
+
 }
 
 bool ClientConnection::setAsReplica()
@@ -136,14 +140,6 @@ bool ClientConnection::sendResponse(const std::string& response)
     return resumeSendResponse();
 }
 
-void ClientConnection::closeConnection()
-{
-    unblock(pending_request_);
-    if(client_fd>=0)
-        close(client_fd);
-    client_fd = -1;
-    pending_request_ = nullptr;
-}
 
 bool ClientConnection::isValid() const
 {
@@ -239,19 +235,33 @@ std::unordered_map<std::string, uint64_t>& ClientConnection::getWatchedKeys()
     return watched_keys_;
 }
 
-bool ClientConnection::isReplica()
+bool ClientConnection::isReplica() const
 {
     return (conn_type_ == ConnectionType::REPLICA_SERVER);
 }
 
-bool ClientConnection::isMaster()
+bool ClientConnection::isMaster() const 
 {
     return (conn_type_ == ConnectionType::MASTER_SERVER);
 }
 
-bool ClientConnection::isRegularClient()
+bool ClientConnection::isRegularClient() const
 {
     return (conn_type_ == ConnectionType::CLIENT);
+}
+
+ConnectionType ClientConnection::getConnectionType() const
+{
+    return conn_type_;
+}
+
+void ClientConnection::closeConnection()
+{
+    unblock(pending_request_);
+    if(client_fd>=0)
+        close(client_fd);
+    client_fd = -1;
+    pending_request_ = nullptr;
 }
 
 ClientConnection::~ClientConnection()

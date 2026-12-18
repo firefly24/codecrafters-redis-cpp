@@ -628,5 +628,6 @@ bool CommandProcessor::validateWatchedKeys(ClientConnection& client)
     if(!replicator_.sendFullResync(client))
         return errorResponseMsg("ERR Replication synchronization failed");
 
+    //client.setAsReplica();
     return noResponse();
  }

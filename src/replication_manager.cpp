@@ -1,5 +1,6 @@
 #include <cstddef>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <vector>
 #include <sys/types.h>
@@ -14,6 +15,11 @@
 #include "message_types.hpp"
 #include "resp_encoder.hpp"
 
+
+int ReplicationManager::getMasterFd()
+{
+    return master_fd_;
+}
 
 bool ReplicationManager::isReplica() const
 {
@@ -59,31 +65,28 @@ std::string ReplicationManager::getReplicationInfo() const
     return response;
 }
 
+/*
 bool ReplicationManager::setReplica(ClientConnection& client)
 {
-    if(replica)
+    if(!client.setAsReplica())
         return false;
-
-    replica = client.getClientSharedRef();
 
     return true;
 }
+*/
 
 bool ReplicationManager::hasReplica()
 {
-    return (replica != nullptr);
+    return (replica.lock() != nullptr);
 }
 
 bool ReplicationManager::sendToReplica(const std::vector<std::string>& cmd)
 {
-    if(isReplica())
-        return false;
-
-    if(replica != nullptr)
+    if(auto replica_server = replica.lock())
     {
         std::string msg = RESPEncoder::encodeMsgArray(cmd);
 
-        return replica->handleResponse(CommandResult(MsgType::ARRAY,msg));
+        return replica_server->handleResponse(CommandResult(MsgType::ARRAY,msg));
     }
     return false;
 }
@@ -168,8 +171,12 @@ bool ReplicationManager::performHandshake()
     if(!sendCmdToMaster(psync_cmd, "+FULLRESYNC", 11))
         return false;
 
-    return receiveRDBSnapshot();
+    // get rdb snapshot
+    if(!receiveRDBSnapshot())
+        return false;
 
+    // register this as master connection 
+    
     return true;
 }
 
@@ -250,6 +257,7 @@ bool ReplicationManager::sendFullResync(ClientConnection& client)
     if(!client.handleResponse(simpleResponseMsg(result)) )
         return false;
     
+    // TODO: first make client as replica ClientConnection here and then send throguh it
     std::string rdb_ = getRDBSnapshot();
     
     if(rdb_.empty())
@@ -257,12 +265,22 @@ bool ReplicationManager::sendFullResync(ClientConnection& client)
 
     std::string rdb_msg = "$" + std::to_string(rdb_.length()) + "\r\n" + rdb_;
 
-    if( client.handleResponse(rawResponseMsg(rdb_msg)))
-        setReplica(client);
+    if(client.handleResponse(rawResponseMsg(rdb_msg)))
+        return client.setAsReplica();
 
-    return true;
+    return false;
 }
 
+
+bool ReplicationManager::registerReplicaServer(std::shared_ptr<ClientConnection> client)
+{
+    // check if alredy has existing replica
+    if(replica.lock())
+        return false;
+
+    replica = client->getClientSharedRef();
+    return true;
+}
 
 ReplicationManager::~ReplicationManager()
 {

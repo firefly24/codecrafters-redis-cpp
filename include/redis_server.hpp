@@ -36,11 +36,13 @@ private:
     bool is_polling{false};
     struct sockaddr_in server_addr{};
     struct sockaddr_in client_addr{};
-    std::vector<std::shared_ptr<ClientConnection>> clients;
+    std::vector<std::shared_ptr<ClientConnection>> connections;
     Database db_;
     AsyncRequestManager async_manager_;
     ReplicationManager replicator_;
     CommandProcessor cmd_processor_;
+
+    //std::shared_ptr<ClientConnection> replica_server;
 
     // replica related
     //bool is_replica_;
@@ -56,10 +58,6 @@ private:
     bool connectNonBlockingClient();
 
     void unblockTimedoutClients();
-    //bool connectToMaster();
-
-    //bool sentToMaster(const std::string& msg);
-    //bool receiveFromMaster(std::string& expected_response);
     
 public:
 
@@ -68,6 +66,8 @@ public:
     bool launchServer();
 
     void runEventLoop();
+
+    std::shared_ptr<ClientConnection> registerConnection(int fd, ConnectionType type= ConnectionType::CLIENT);
 
     CommandResult processCommand(const std::vector<std::string>& cmd,ClientConnection& client);
 

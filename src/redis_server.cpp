@@ -62,10 +62,18 @@ bool RedisServer::launchServer()
         return false;
     }
 
-    if(replicator_.isReplica() && !replicator_.connectToMaster())
+    if(replicator_.isReplica())
     {
-        std::cerr << "connect to master failed" << std::endl;
-        return false;
+        if(replicator_.connectToMaster())
+        {
+            int master_fd = replicator_.getMasterFd();
+            registerConnection(master_fd,ConnectionType::MASTER_SERVER);
+        }
+        else
+        {
+            std::cerr << "connect to master failed" << std::endl;
+            return false;
+        }
     }
   
     int connection_backlog = 5;
@@ -102,12 +110,25 @@ bool RedisServer::connectNonBlockingClient()
         return false;
     }
     
-    clients.emplace_back(std::make_shared<ClientConnection>(client_fd, *this));
+    //connections.emplace_back(std::make_shared<ClientConnection>(client_fd, *this));
+    registerConnection(client_fd, ConnectionType::CLIENT);
 
     std::cout << "Client connected\n";
     return true;
 }
 
+std::shared_ptr<ClientConnection> RedisServer::registerConnection(int fd, ConnectionType type)
+{
+    if(fd < 0)
+        return nullptr;
+
+    auto connection = std::make_shared<ClientConnection>(fd,*this,type);
+    connections.emplace_back(connection);
+
+    if(type == ConnectionType::REPLICA_SERVER)
+        replicator_.registerReplicaServer(connection);
+    return connection;
+}
 
 int RedisServer::generateValidFds(std::vector<pollfd>& poll_fds)
 {
@@ -115,8 +136,8 @@ int RedisServer::generateValidFds(std::vector<pollfd>& poll_fds)
     poll_fds.push_back({server_fd,POLLIN, 0});
 
     // remove invalid/ closed client connections 
-    std::erase_if(clients,[](const std::shared_ptr<ClientConnection>& conn){return !conn->isValid();});
-    for (const auto& client_connection: clients)
+    std::erase_if(connections,[](const std::shared_ptr<ClientConnection>& conn){return !conn->isValid();});
+    for (const auto& client_connection: connections)
     {
         short events = 0;
 
@@ -182,9 +203,9 @@ void RedisServer::runEventLoop()
         {
             if( /*(!clients[i-1]->isBlocked()) &&*/ (poll_fds[i].revents & POLLIN) )
             {
-                if(!clients[i-1]->serveRequest())
+                if(!connections[i-1]->serveRequest())
                 {
-                    clients[i-1]->closeConnection();
+                    connections[i-1]->closeConnection();
                 }
                 else
                 { 
@@ -195,12 +216,12 @@ void RedisServer::runEventLoop()
 
             if(poll_fds[i].revents & POLLOUT)
             {
-                if(!clients[i-1]->resumeSendResponse())
-                    clients[i-1]->closeConnection();
+                if(!connections[i-1]->resumeSendResponse())
+                    connections[i-1]->closeConnection();
             }
             
             if (poll_fds[i].revents & (POLLERR | POLLHUP | POLLNVAL) ) 
-                clients[i-1]->closeConnection();
+                connections[i-1]->closeConnection();
         }
     }
 }
