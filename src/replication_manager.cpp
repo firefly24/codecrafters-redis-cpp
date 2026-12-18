@@ -85,7 +85,7 @@ bool ReplicationManager::sendToReplica(const std::vector<std::string>& cmd)
     if(auto replica_server = replica.lock())
     {
         std::string msg = RESPEncoder::encodeMsgArray(cmd);
-
+        std::cout << cmd.size() << std::endl;
         return replica_server->handleResponse(CommandResult(MsgType::ARRAY,msg));
     }
     return false;
