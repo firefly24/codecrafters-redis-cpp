@@ -220,7 +220,7 @@ bool ReplicationManager::receiveRDBSnapshot()
 
     std::string response;
 
-    while (receiveFromMaster(response))
+    if (receiveFromMaster(response))
     {
         // TODO: what to do with received rdb file
         //std::cout << "****" << response.size() << std::endl;
