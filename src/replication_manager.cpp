@@ -84,9 +84,13 @@ bool ReplicationManager::sendToReplica(const std::vector<std::string>& cmd)
 {
     if(auto replica_server = replica.lock())
     {
-        std::string msg = RESPEncoder::encodeMsgArray(cmd);
+        //std::string msg = RESPEncoder::encodeMsgArray(cmd);
+        CommandResult msg; 
+        msg.result_array = cmd;
+        msg.type = MsgType::ARRAY;
         //std::cout << cmd.size() << std::endl;
-        return replica_server->handleResponse(CommandResult(MsgType::ARRAY,msg));
+
+        return replica_server->handleResponse(msg);
     }
     return false;
 }
@@ -222,6 +226,7 @@ bool ReplicationManager::receiveRDBSnapshot()
 
     if (receiveFromMaster(response))
     {
+        //std::cout << response << std::endl;
         // TODO: what to do with received rdb file
         //std::cout << "****" << response.size() << std::endl;
     }

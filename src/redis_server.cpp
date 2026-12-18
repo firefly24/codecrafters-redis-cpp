@@ -64,10 +64,12 @@ bool RedisServer::launchServer()
 
     if(replicator_.isReplica())
     {
+        //std::cout << "current server is replica" << std::endl;
         if(replicator_.connectToMaster())
         {
             int master_fd = replicator_.getMasterFd();
             registerConnection(master_fd,ConnectionType::MASTER_SERVER);
+        //    std::cout << "registerd master connection" << std::endl;
         }
         else
         {
@@ -124,6 +126,8 @@ std::shared_ptr<ClientConnection> RedisServer::registerConnection(int fd, Connec
 
     auto connection = std::make_shared<ClientConnection>(fd,*this,type);
     connections.emplace_back(connection);
+
+    //std::cout << type << std::endl;
 
     //if(type == ConnectionType::REPLICA_SERVER)
     //    replicator_.registerReplicaServer(connection);

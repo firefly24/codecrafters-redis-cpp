@@ -77,6 +77,13 @@ bool ClientConnection::serveRequest()
 
         CommandResult response = server_.processCommand(cmd,*this);
 
+        if(conn_type_ == ConnectionType::MASTER_SERVER)
+        {
+        //    std::cout << cmd[0] << std::endl;
+            return true;
+        }
+        //    response.type = MsgType::NO_RESPONSE;
+
         if(!handleResponse(response))
             return false;
     }
