@@ -20,7 +20,7 @@ int ReplicationManager::releaseMasterFd()
 {
     int fd = master_fd_;
     master_fd_ = -1;
-    return master_fd_;
+    return fd;
 }
 
 bool ReplicationManager::isReplica() const

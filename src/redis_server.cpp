@@ -68,7 +68,7 @@ bool RedisServer::launchServer()
         if(replicator_.connectToMaster())
         {
             int master_fd = replicator_.releaseMasterFd();
-            registerConnection(master_fd,false,ConnectionType::MASTER_SERVER);
+            registerConnection(master_fd,true,ConnectionType::MASTER_SERVER);
         //    std::cout << "registerd master connection" << std::endl;
         }
         else
@@ -103,7 +103,7 @@ bool RedisServer::connectNonBlockingClient()
         return false;
     }
 
-    if(registerConnection(client_fd, false, ConnectionType::CLIENT))
+    if(registerConnection(client_fd, true, ConnectionType::CLIENT))
     {
         std::cout << "Client connected\n";
         return true;
@@ -111,12 +111,12 @@ bool RedisServer::connectNonBlockingClient()
     return false;
 }
 
-std::shared_ptr<ClientConnection> RedisServer::registerConnection(int fd, bool is_blocking,ConnectionType type)
+std::shared_ptr<ClientConnection> RedisServer::registerConnection(int fd, bool non_blocking,ConnectionType type)
 {
     if(fd < 0)
         return nullptr;
 
-    if(!is_blocking)
+    if(non_blocking)
     {
         // make connection non-blocking
         int flags = fcntl(fd,F_GETFL,0);
