@@ -267,8 +267,11 @@ bool ReplicationManager::sendFullResync(ClientConnection& client)
 
     if(client.handleResponse(rawResponseMsg(rdb_msg)))
     {
-        client.setAsReplica();
-        registerReplicaServer(client.getClientSharedRef());
+        if(client.setAsReplica())
+        {
+            replica = client.getClientSharedRef();
+            return true;
+        }
     }
 
     return false;
