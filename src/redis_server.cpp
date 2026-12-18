@@ -133,6 +133,7 @@ int RedisServer::generateValidFds(std::vector<pollfd>& poll_fds)
 
 void RedisServer::runEventLoop()
 {
+    // TODO: how to do polling/event loop for replica server, to send/receive from master
     if(is_polling)
     {
         std::cerr << "server event loop already running" << std::endl;

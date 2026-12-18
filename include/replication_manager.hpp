@@ -27,6 +27,8 @@ private:
     uint64_t master_port_;
     int master_fd_;
 
+    std::shared_ptr<ClientConnection> replica;
+
     bool sentToMaster(const std::string& msg);
     bool receiveFromMaster(std::string& expected_response);
 
@@ -40,6 +42,11 @@ public:
     bool receiveRDBSnapshot();
 
     std::string getRDBSnapshot();
+
+    bool setReplica(ClientConnection& client);
+    bool sendToReplica(const std::vector<std::string>& cmd);
+
+    bool hasReplica();
 
     bool sendCmdToMaster(const std::string& msg, const std::string& expected_response,std::size_t end_idx);
 

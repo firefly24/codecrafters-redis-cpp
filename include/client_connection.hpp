@@ -12,6 +12,13 @@
 
 #include "message_types.hpp"
 
+enum class ConnectionType{
+    CLIENT,             // regular redis client
+    REPLICA_SERVER,     // is downstream replica server connection
+    MASTER_SERVER,      // is upstream master server connection
+    UNKNOWN
+};
+
 using CommandString = std::vector<std::string>;
 
 class RedisServer;
@@ -24,6 +31,10 @@ class ClientConnection : public std::enable_shared_from_this<ClientConnection>
 private:
     int client_fd;
     RedisServer &server_;
+    
+    ConnectionType conn_type_;
+
+    bool is_replica_;
 
     // transaction handling state
     std::shared_ptr<PendingRequest> pending_request_;
@@ -38,6 +49,13 @@ private:
 
 public: 
     
+    bool setAsReplica();
+    bool setAsMaster();
+
+    bool isReplica();
+    bool isMaster();
+    bool isRegularClient();
+
     explicit ClientConnection(int fd, RedisServer& server);
 
     bool serveRequest();
@@ -51,7 +69,7 @@ public:
     int getFd() const;
 
     // For blocking commands management
-     bool isBlocked() const;
+    bool isBlocked() const;
     void block(std::shared_ptr<PendingRequest> request);
     void unblock(const std::shared_ptr<PendingRequest>& request);
     std::shared_ptr<ClientConnection> getClientSharedRef();

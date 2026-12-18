@@ -9,6 +9,8 @@
 #include "redis_server.hpp"
 
 #include <string>
+#include <vector>
+#include <iostream>
 
 
 static const std::unordered_map<DatabaseError,std::string> db_err_msg_ =
@@ -113,7 +115,16 @@ CommandResult CommandProcessor::processCommand( const CommandString& cmd,ClientC
     if(client.isTransactionMode() && !isControlCommandType(command) )
         return queueCommand(cmd, client);
 
-    return executeCommand(cmd,client);
+    CommandResult result = executeCommand(cmd,client);
+
+    // forward command to replica if it modifies data
+    if(replicator_.hasReplica() && (isDataWriteCommandType(command)))
+    {
+        if(!replicator_.sendToReplica(cmd))
+            std::cerr << "Sync to replica failed" << std::endl;
+    }
+
+    return result;
 }
 
 CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientConnection& client)

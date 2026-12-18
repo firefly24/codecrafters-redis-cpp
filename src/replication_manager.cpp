@@ -59,6 +59,35 @@ std::string ReplicationManager::getReplicationInfo() const
     return response;
 }
 
+bool ReplicationManager::setReplica(ClientConnection& client)
+{
+    if(replica)
+        return false;
+
+    replica = client.getClientSharedRef();
+
+    return true;
+}
+
+bool ReplicationManager::hasReplica()
+{
+    return (replica != nullptr);
+}
+
+bool ReplicationManager::sendToReplica(const std::vector<std::string>& cmd)
+{
+    if(isReplica())
+        return false;
+
+    if(replica != nullptr)
+    {
+        std::string msg = RESPEncoder::encodeMsgArray(cmd);
+
+        return replica->handleResponse(CommandResult(MsgType::ARRAY,msg));
+    }
+    return false;
+}
+
 bool ReplicationManager::sendCmdToMaster(const std::string& msg, const std::string& expected_response,std::size_t end_idx = 0)
 {
     std::string response;
@@ -184,11 +213,11 @@ bool ReplicationManager::receiveRDBSnapshot()
 
     std::string response;
 
-    //if(receiveFromMaster(response))
+    while (receiveFromMaster(response))
     {
-        //std::cout << response << std::endl;
+        // TODO: what to do with received rdb file
+        //std::cout << "****" << response.size() << std::endl;
     }
-    // TODO how to recieve and decode RDB snapshot
     return true;
 }
 
@@ -228,9 +257,10 @@ bool ReplicationManager::sendFullResync(ClientConnection& client)
 
     std::string rdb_msg = "$" + std::to_string(rdb_.length()) + "\r\n" + rdb_;
 
-    return client.handleResponse(rawResponseMsg(rdb_msg));
+    if( client.handleResponse(rawResponseMsg(rdb_msg)))
+        setReplica(client);
 
-    //return true;
+    return true;
 }
 
 

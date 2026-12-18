@@ -114,3 +114,8 @@ inline static bool isControlCommandType(const Command& command)
 {
     return (toCommandType(command) == CommandType::CONTROL);
 }
+
+inline static bool isDataWriteCommandType(const Command& command)
+{
+    return (toCommandType(command) == CommandType::DATA_MODIFY);
+}

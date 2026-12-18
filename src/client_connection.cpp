@@ -20,7 +20,22 @@
 ClientConnection::ClientConnection(int fd, RedisServer& server): client_fd(fd), 
                                                                  server_(server)
 {
+    conn_type_ = ConnectionType::CLIENT;
+}
 
+bool ClientConnection::setAsReplica()
+{
+    if(conn_type_ != ConnectionType::CLIENT)
+        return false;
+
+    conn_type_ = ConnectionType::REPLICA_SERVER;
+    return true;
+}
+
+bool ClientConnection::setAsMaster()
+{
+    conn_type_ = ConnectionType::MASTER_SERVER;
+    return true;
 }
 
 int ClientConnection::getFd() const
@@ -222,6 +237,21 @@ void ClientConnection::clearWatchedKeys()
 std::unordered_map<std::string, uint64_t>& ClientConnection::getWatchedKeys()
 {
     return watched_keys_;
+}
+
+bool ClientConnection::isReplica()
+{
+    return (conn_type_ == ConnectionType::REPLICA_SERVER);
+}
+
+bool ClientConnection::isMaster()
+{
+    return (conn_type_ == ConnectionType::MASTER_SERVER);
+}
+
+bool ClientConnection::isRegularClient()
+{
+    return (conn_type_ == ConnectionType::CLIENT);
 }
 
 ClientConnection::~ClientConnection()

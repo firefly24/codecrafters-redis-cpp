@@ -42,7 +42,6 @@ private:
     ReplicationManager replicator_;
     CommandProcessor cmd_processor_;
 
-
     // replica related
     //bool is_replica_;
     //std::string master_replid_;
