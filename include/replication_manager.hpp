@@ -40,7 +40,7 @@ public:
     bool performHandshake();
     bool receiveRDBSnapshot();
 
-    int getMasterFd();
+    int releaseMasterFd();
 
     std::string getRDBSnapshot();
 

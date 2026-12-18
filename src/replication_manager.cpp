@@ -16,8 +16,10 @@
 #include "resp_encoder.hpp"
 
 
-int ReplicationManager::getMasterFd()
+int ReplicationManager::releaseMasterFd()
 {
+    int fd = master_fd_;
+    master_fd_ = -1;
     return master_fd_;
 }
 

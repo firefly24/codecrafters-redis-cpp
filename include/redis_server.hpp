@@ -67,7 +67,7 @@ public:
 
     void runEventLoop();
 
-    std::shared_ptr<ClientConnection> registerConnection(int fd, ConnectionType type= ConnectionType::CLIENT);
+    std::shared_ptr<ClientConnection> registerConnection(int fd, bool is_blocking,ConnectionType type= ConnectionType::CLIENT);
 
     CommandResult processCommand(const std::vector<std::string>& cmd,ClientConnection& client);
 

@@ -67,8 +67,8 @@ bool RedisServer::launchServer()
         //std::cout << "current server is replica" << std::endl;
         if(replicator_.connectToMaster())
         {
-            int master_fd = replicator_.getMasterFd();
-            registerConnection(master_fd,ConnectionType::MASTER_SERVER);
+            int master_fd = replicator_.releaseMasterFd();
+            registerConnection(master_fd,false,ConnectionType::MASTER_SERVER);
         //    std::cout << "registerd master connection" << std::endl;
         }
         else
@@ -103,34 +103,34 @@ bool RedisServer::connectNonBlockingClient()
         return false;
     }
 
-    // make connection non-blocking
-    int flags = fcntl(client_fd,F_GETFL,0);
-    if( (flags <0) || (fcntl(client_fd,F_SETFL,flags| O_NONBLOCK) < 0) )
+    if(registerConnection(client_fd, false, ConnectionType::CLIENT))
     {
-        std::cerr << "Failed to set client socket to non-blocking" << std::endl;
-        close(client_fd);
-        return false;
+        std::cout << "Client connected\n";
+        return true;
     }
-    
-    //connections.emplace_back(std::make_shared<ClientConnection>(client_fd, *this));
-    registerConnection(client_fd, ConnectionType::CLIENT);
-
-    std::cout << "Client connected\n";
-    return true;
+    return false;
 }
 
-std::shared_ptr<ClientConnection> RedisServer::registerConnection(int fd, ConnectionType type)
+std::shared_ptr<ClientConnection> RedisServer::registerConnection(int fd, bool is_blocking,ConnectionType type)
 {
     if(fd < 0)
         return nullptr;
 
+    if(!is_blocking)
+    {
+        // make connection non-blocking
+        int flags = fcntl(fd,F_GETFL,0);
+        if( (flags <0) || (fcntl(fd,F_SETFL,flags| O_NONBLOCK) < 0) )
+        {
+            std::cerr << "Failed to set client socket to non-blocking" << std::endl;
+            close(fd);
+            return nullptr;
+        }
+    }
+
     auto connection = std::make_shared<ClientConnection>(fd,*this,type);
     connections.emplace_back(connection);
 
-    //std::cout << type << std::endl;
-
-    //if(type == ConnectionType::REPLICA_SERVER)
-    //    replicator_.registerReplicaServer(connection);
     return connection;
 }
 
@@ -149,7 +149,6 @@ int RedisServer::generateValidFds(std::vector<pollfd>& poll_fds)
             events |= POLLIN;
         if(client_connection->hasPendingOutput())
             events |= POLLOUT;
-        //short events = (client_connection->isBlocked())?0:POLLIN;
         
         poll_fds.push_back({client_connection->getFd(),events,0});
     }
