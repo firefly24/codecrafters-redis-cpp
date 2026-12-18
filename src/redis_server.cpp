@@ -125,8 +125,8 @@ std::shared_ptr<ClientConnection> RedisServer::registerConnection(int fd, Connec
     auto connection = std::make_shared<ClientConnection>(fd,*this,type);
     connections.emplace_back(connection);
 
-    if(type == ConnectionType::REPLICA_SERVER)
-        replicator_.registerReplicaServer(connection);
+    //if(type == ConnectionType::REPLICA_SERVER)
+    //    replicator_.registerReplicaServer(connection);
     return connection;
 }
 

@@ -85,7 +85,7 @@ bool ReplicationManager::sendToReplica(const std::vector<std::string>& cmd)
     if(auto replica_server = replica.lock())
     {
         std::string msg = RESPEncoder::encodeMsgArray(cmd);
-        std::cout << cmd.size() << std::endl;
+        //std::cout << cmd.size() << std::endl;
         return replica_server->handleResponse(CommandResult(MsgType::ARRAY,msg));
     }
     return false;
@@ -266,7 +266,10 @@ bool ReplicationManager::sendFullResync(ClientConnection& client)
     std::string rdb_msg = "$" + std::to_string(rdb_.length()) + "\r\n" + rdb_;
 
     if(client.handleResponse(rawResponseMsg(rdb_msg)))
-        return client.setAsReplica();
+    {
+        client.setAsReplica();
+        registerReplicaServer(client.getClientSharedRef());
+    }
 
     return false;
 }
@@ -278,7 +281,9 @@ bool ReplicationManager::registerReplicaServer(std::shared_ptr<ClientConnection>
     if(replica.lock())
         return false;
 
-    replica = client->getClientSharedRef();
+    replica = client;
+
+    //std::cout <<"ehehhe " << std::endl;
     return true;
 }
 
