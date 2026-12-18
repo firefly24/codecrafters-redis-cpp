@@ -21,24 +21,17 @@
 #include "client_connection.hpp"
 #include "database_store.hpp"
 #include "message_types.hpp"
-#include "resp_encoder.hpp"
+#include "replication_manager.hpp"
 
-
-bool RedisServer::isReplica()
-{
-    return is_replica_;
-}
 
 RedisServer::RedisServer(uint64_t portno, bool isreplica,std::string master_host, uint64_t master_port): 
-                            is_replica_(isreplica),
-                            master_host_(master_host),
-                            master_port_(master_port),
-                            master_fd_(-1),
+                            port((portno == 0)?PORTNO:portno),
                             db_(), 
                             async_manager_(),
-                            cmd_processor_(db_,async_manager_,*this)
+                            replicator_(port,isreplica,master_host,master_port),
+                            cmd_processor_(db_,async_manager_,replicator_,*this)
 {
-    port = (portno == 0)?PORTNO:portno;
+    //port = (portno == 0)?PORTNO:portno;
     server_fd = socket(AF_INET, SOCK_STREAM, 0);
     if (server_fd < 0) {
         std::cerr << "Failed to create server socket\n";
@@ -54,143 +47,8 @@ RedisServer::RedisServer(uint64_t portno, bool isreplica,std::string master_host
         throw std::runtime_error("setsockopt failed");
         
     }
-
-    if(master_host == "localhost")
-        master_host_ = "127.0.0.1";
-
-    master_replid_ = "8371b4fb1155b71f4a04d3e1bc3e18c4a990aeeb";
-    master_repl_offset_ = 0;
-    
 }
 
-bool RedisServer::connectToMaster()
-{
-    struct addrinfo* results = nullptr;
-    struct addrinfo hints{};
-    hints.ai_family = AF_UNSPEC;
-    hints.ai_socktype = SOCK_STREAM;
-
-    std::string port_name = std::to_string(master_port_);
-
-    int status = getaddrinfo(master_host_.c_str(),port_name.c_str(), &hints, &results);
-
-    if(status != 0)
-    {
-        std::cerr << "failed to resolve host address: " << gai_strerror(status) << std::endl;
-        return false;
-    }
-
-    //std::cout << status << std::endl;
-
-    for(struct addrinfo* addr = results; addr!= nullptr; addr = addr->ai_next)
-    {
-        master_fd_ = socket(addr->ai_family, addr->ai_socktype, addr->ai_protocol);
-
-        if(master_fd_ < 0)
-            continue;
-
-        if(connect(master_fd_, addr->ai_addr,addr->ai_addrlen) == 0)
-            break;
-
-        close(master_fd_);
-        master_fd_ = -1;
-    }
-
-    //std::cout << master_fd_ << std::endl;
-
-    freeaddrinfo(results);
-
-    if(master_fd_ < 0)
-        return false;
-
-    std::string ping_msg = "*1\r\n$4\r\nPING\r\n";
-    std::string response;
-
-    // send and validate PING msg first
-    if(!sentToMaster(ping_msg))
-        return false;
-
-    if(!receiveFromMaster(response))
-        return false;
-
-    if( response != "+PONG\r\n")
-        return false;
-
-    //std::cout << response << std::endl;
-
-    // send REPL config command 1 now :
-    std::vector<std::string> repl_conf_cmd1 = {"REPLCONF", "listening-port",std::to_string(port)};
-    //repl_conf_cmd1.push_back(std::to_string(port));
-
-    std::string encoded_msg = RESPEncoder::encodeMsgArray(repl_conf_cmd1);
-            
-    if(!sentToMaster(encoded_msg))
-        return false;
-    if(!receiveFromMaster(response) || (response != "+OK\r\n") )
-        return false;
-
-    //std::cout << response << std::endl;
-
-    // send REPL config command 2 now :
-    std::vector<std::string> repl_conf_cmd2 = {"REPLCONF", "capa", "psync2"};
-
-    encoded_msg = RESPEncoder::encodeMsgArray(repl_conf_cmd2);
-            
-    if(!sentToMaster(encoded_msg))
-        return false;
-    if(!receiveFromMaster(response) || (response != "+OK\r\n") )
-        return false;
-
-    //std::cout << response << std::endl;
-
-    std::vector<std::string> psync_cmd = {"PSYNC", "?", "-1"};
-
-    encoded_msg = RESPEncoder::encodeMsgArray(psync_cmd);
-
-    if(!sentToMaster(encoded_msg))
-        return false;
-    if(!receiveFromMaster(response))
-        return false;
-
-    //std::cout << response << std::endl;
-    //return true;
-
-    return true;
-}
-
-
-bool RedisServer::sentToMaster(const std::string& encoded_msg)
-{
-    if(master_fd_ < 0)
-        return false;
-
-    ssize_t sent = send(master_fd_,encoded_msg.data(),encoded_msg.size(),0);
-
-    return (sent == static_cast<ssize_t>(encoded_msg.size()));
-}
-
-bool RedisServer::receiveFromMaster(std::string& response)
-{
-    char buffer[1024];
-    ssize_t received = recv(master_fd_,buffer,sizeof(buffer),0);
-
-    //std::cout << received << "  " << buffer << std::endl;
-
-    if( received ==0 )
-        return false;
-
-    if(received < 0 )
-    {
-        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
-            return true;
-
-        std::cerr << "Receive failed!" << std::endl;
-            return false;
-    }
-
-    response.assign(buffer,received);
-    return true;
-}
 
 bool RedisServer::launchServer()
 {
@@ -204,7 +62,7 @@ bool RedisServer::launchServer()
         return false;
     }
 
-    if( is_replica_ && !connectToMaster() )
+    if(replicator_.isReplica() && !replicator_.connectToMaster())
     {
         std::cerr << "connect to master failed" << std::endl;
         return false;
@@ -260,7 +118,13 @@ int RedisServer::generateValidFds(std::vector<pollfd>& poll_fds)
     std::erase_if(clients,[](const std::shared_ptr<ClientConnection>& conn){return !conn->isValid();});
     for (const auto& client_connection: clients)
     {
-        short events = (client_connection->isBlocked())?0:POLLIN;
+        short events = 0;
+
+        if(!client_connection->isBlocked() && !client_connection->hasPendingOutput())
+            events |= POLLIN;
+        if(client_connection->hasPendingOutput())
+            events |= POLLOUT;
+        //short events = (client_connection->isBlocked())?0:POLLIN;
         
         poll_fds.push_back({client_connection->getFd(),events,0});
     }
@@ -315,7 +179,7 @@ void RedisServer::runEventLoop()
 
         for(std::size_t i=1; i<poll_fds.size(); i++)
         {
-            if( (!clients[i-1]->isBlocked()) && (poll_fds[i].revents & POLLIN) )
+            if( /*(!clients[i-1]->isBlocked()) &&*/ (poll_fds[i].revents & POLLIN) )
             {
                 if(!clients[i-1]->serveRequest())
                 {
@@ -327,6 +191,13 @@ void RedisServer::runEventLoop()
                         cmd_processor_.serveBlockedClients();
                 }
             }
+
+            if(poll_fds[i].revents & POLLOUT)
+            {
+                if(!clients[i-1]->resumeSendResponse())
+                    clients[i-1]->closeConnection();
+            }
+            
             if (poll_fds[i].revents & (POLLERR | POLLHUP | POLLNVAL) ) 
                 clients[i-1]->closeConnection();
         }
@@ -349,33 +220,8 @@ void RedisServer::unblockTimedoutClients()
     }
 }
 
- std::string RedisServer::getReplicationInfo()
- {
-    std::string response;
-
-    if(isReplica())
-        response = "role:slave";
-    else
-        response = "role:master";
-
-    response += "\r\n";// + "master_replid:" ;
-    response += "master_replid:" + master_replid_ + "\r\n";
-    response += "master_repl_offset:" + std::to_string(master_repl_offset_);
-
-    return response;
- }
-
-
-std::string RedisServer::getMasterReplId()
-{
-    return master_replid_;
-}
-
 RedisServer::~RedisServer()
 {
     if(server_fd >= 0)
         close(server_fd);
-
-    if(master_fd_ >= 0)
-        close(master_fd_);
 }

@@ -43,7 +43,8 @@ std::string RESPEncoder::encodeMsg(std::string msg, MsgType encode_type)
     }
     if(encode_type == MsgType::RAW)
     {
-        throw std::runtime_error("RAW msg should never be encoded");
+        return msg;
+        //throw std::runtime_error("RAW msg should never be encoded");
     }
     return "";
 }
@@ -53,10 +54,6 @@ std::string RESPEncoder::encodeResponse(const CommandResult& response)
     if(response.type == MsgType::ARRAY)
     {
         return RESPEncoder::encodeMsgArray(response.result_array);
-    }
-    if(response.type == MsgType::RAW)
-    {
-        return response.result;
     }
     else 
     {

@@ -1,5 +1,7 @@
 #include <cerrno>
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 #include <stdexcept>
 #include <unistd.h>
@@ -64,23 +66,59 @@ bool ClientConnection::serveRequest()
 
 bool ClientConnection::handleResponse(const CommandResult& response)
 {
-    if(response.isDeferred())
+    if(response.isDeferred() || response.needNoResponse())
         return true;
-
+    
     std::string reply = RESPEncoder::encodeResponse(response);
     return sendResponse(reply);
 }
 
+bool ClientConnection::hasPendingOutput() const
+{
+    return (bytes_sent_ < pending_output_.size());
+}
+
+bool ClientConnection::resumeSendResponse()
+{
+    while(bytes_sent_ < pending_output_.size())
+    {
+        ssize_t sent = send(client_fd,
+                            pending_output_.data() + bytes_sent_, 
+                            pending_output_.size() - bytes_sent_, 0);
+
+        if(sent > 0)
+        {
+            bytes_sent_ += static_cast<std::size_t>(sent);
+            continue;
+        }
+
+        if(sent == 0)
+            return false;
+
+        if(sent < 0)
+        {
+            if (errno == EINTR) 
+                continue;
+            if( (errno == EAGAIN) || (errno == EWOULDBLOCK) )
+                return true;
+
+            std::cerr << "Send failed: " <<strerror(errno) << std::endl;
+            return false;
+        }
+    }
+
+    pending_output_.clear();
+    bytes_sent_ = 0;
+
+    return true;
+}
+
 bool ClientConnection::sendResponse(const std::string& response)
 {
-    ssize_t sent = send(client_fd,response.data(), response.size(), 0);
-    if(sent < 0)
-    {
-        std::cerr << "Send failed" << std::endl;
-        //return false;
-        // right now we don't know what to do for send failures, retry or close connection
-    }
-    return true;
+    pending_output_ = std::move(response);
+    bytes_sent_ = 0;
+    
+    return resumeSendResponse();
 }
 
 void ClientConnection::closeConnection()

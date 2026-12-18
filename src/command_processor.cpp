@@ -1,6 +1,7 @@
 #include "command_types.hpp"
 #include "async/async_request_manager.hpp"
 #include "message_types.hpp"
+#include "replication_manager.hpp"
 #include "resp_encoder.hpp"
 #include "client_connection.hpp"
 #include <sys/types.h>
@@ -23,8 +24,9 @@ static const std::unordered_map<DatabaseError,std::string> db_err_msg_ =
 
 CommandProcessor::CommandProcessor( Database& db, 
                                     AsyncRequestManager& manager,
+                                    ReplicationManager& replicator,
                                     RedisServer& server)
-: db_(db), async_manager_(manager), server_(server)
+: db_(db), async_manager_(manager), replicator_(replicator), server_(server)
 {
 
 }
@@ -265,7 +267,9 @@ CommandResult CommandProcessor::executeCommand(const CommandString & cmd,ClientC
             if(cmd.size() == 3)
             {
                 if( (cmd[1] == "?") && (cmd[2] == "-1") )
-                    return handlePsync();
+                {
+                    return handlePsync(client);
+                }
             }
             break;
         }
@@ -603,13 +607,15 @@ bool CommandProcessor::validateWatchedKeys(ClientConnection& client)
  {
     if(field == "replication")
     {
-        return bulkResponse(server_.getReplicationInfo());
+        return bulkResponse(replicator_.getReplicationInfo());
     }
     return invalidResponseMsg();
  }
 
- CommandResult CommandProcessor::handlePsync()
+ CommandResult CommandProcessor::handlePsync(ClientConnection& client)
  {
-    std::string result = "FULLRESYNC " + server_.getMasterReplId() + " 0";
-    return simpleResponseMsg(result);
+    if(!replicator_.sendFullResync(client))
+        return errorResponseMsg("ERR Replication synchronization failed");
+
+    return noResponse();
  }

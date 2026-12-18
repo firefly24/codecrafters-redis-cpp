@@ -21,6 +21,7 @@
 #include "database_store.hpp"
 #include "async/async_request_manager.hpp"
 #include "command_processor.hpp"
+#include "replication_manager.hpp"
 
 #define PORTNO 6379
 
@@ -38,26 +39,28 @@ private:
     std::vector<std::shared_ptr<ClientConnection>> clients;
     Database db_;
     AsyncRequestManager async_manager_;
+    ReplicationManager replicator_;
     CommandProcessor cmd_processor_;
 
+
     // replica related
-    bool is_replica_;
-    std::string master_replid_;
-    uint64_t master_repl_offset_;
+    //bool is_replica_;
+    //std::string master_replid_;
+    //uint64_t master_repl_offset_;
 
     // master-slave related
-    std::string master_host_;
-    uint64_t master_port_;
-    int master_fd_;
+    //std::string master_host_;
+    //uint64_t master_port_;
+    //int master_fd_;
 
     int generateValidFds(std::vector<pollfd>& poll_fds);
     bool connectNonBlockingClient();
 
     void unblockTimedoutClients();
-    bool connectToMaster();
+    //bool connectToMaster();
 
-    bool sentToMaster(const std::string& msg);
-    bool receiveFromMaster(std::string& expected_response);
+    //bool sentToMaster(const std::string& msg);
+    //bool receiveFromMaster(std::string& expected_response);
     
 public:
 
@@ -66,12 +69,6 @@ public:
     bool launchServer();
 
     void runEventLoop();
-
-    bool isReplica();
-
-    std::string getMasterReplId();
-
-    std::string getReplicationInfo();
 
     CommandResult processCommand(const std::vector<std::string>& cmd,ClientConnection& client);
 

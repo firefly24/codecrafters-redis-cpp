@@ -5,6 +5,7 @@
 #include "async/async_request_manager.hpp"
 #include "message_types.hpp"
 #include "command_types.hpp"
+#include "replication_manager.hpp"
 #include <string>
 
 class CommandProcessor
@@ -14,6 +15,7 @@ private:
     Database& db_;
     AsyncRequestManager& async_manager_;
     RedisServer& server_;
+    ReplicationManager& replicator_;
 
     CommandResult executeCommand(const CommandString& cmd,ClientConnection& client);
     CommandResult queueCommand(const CommandString& cmd,ClientConnection& client);
@@ -47,7 +49,7 @@ private:
     CommandResult handleUnwatch(ClientConnection& client);
 
     CommandResult handleServerInfo(const std::string& field);
-    CommandResult handlePsync();
+    CommandResult handlePsync(ClientConnection& client);
 
     bool executeBlockedRequest(std::shared_ptr<PendingRequest>& request);
 
@@ -55,7 +57,8 @@ private:
 
 public:
 
-    CommandProcessor(Database& db, AsyncRequestManager& manager, RedisServer& server);
+    CommandProcessor(Database& db, AsyncRequestManager& manager,
+                     ReplicationManager& replicator, RedisServer& server);
 
     CommandResult processCommand(const CommandString& cmd,ClientConnection& client);
 

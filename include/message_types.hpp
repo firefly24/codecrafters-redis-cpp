@@ -14,6 +14,7 @@ enum class MsgType
     ERROR,
     DEFER,
     RAW,
+    NO_RESPONSE,
     INVALID 
 };
 
@@ -32,6 +33,10 @@ struct CommandResult
 
     bool isDeferred() const{
         return type == MsgType::DEFER;
+    }
+
+    bool needNoResponse() const{
+        return type == MsgType::NO_RESPONSE;
     }
 };
 
@@ -80,4 +85,9 @@ static CommandResult bulkResponse(const std::string& response)
 static CommandResult nullResponse()
 {
     return CommandResult(MsgType::NULL_ARRAY);
+}
+
+static CommandResult noResponse()
+{
+    return CommandResult(MsgType::NO_RESPONSE);
 }
